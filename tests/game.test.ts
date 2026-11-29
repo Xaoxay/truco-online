@@ -97,7 +97,15 @@ test("limita el archivo a las últimas 100 partidas", () => {
   assert.equal(s.finished.length, 100);
 });
 
-import { calculateEnvido, evaluateTeamTrick, checkTeamRoundWinner, canCallEnvido } from "../src/engine/rules.ts";
+import {
+  calculateEnvido,
+  evaluateTeamTrick,
+  checkTeamRoundWinner,
+  canCallEnvido,
+  nextEnvidoOptions,
+  envidoChainQuieroPoints,
+  envidoChainNoQuieroPoints,
+} from "../src/engine/rules.ts";
 import { chooseMultiBotCard } from "../src/engine/bot.ts";
 import type { Card, RoundState } from "../src/engine/types.ts";
 
@@ -300,4 +308,36 @@ test("regla criolla de Envido: el rival (pie) puede cantar Envido en 1ª baza si
 
   // 8. Si la Mano canta Truco en 1ª mano, el Pie puede responder con Envido ("El envido está primero"):
   assert.equal(canCallEnvido(freshRound, pieHand, 'opponent', true), true);
+});
+
+test("Envido encadenado: Envido + Envido (2+2), Real Envido y Falta Envido", () => {
+  // Opciones permitidas en cada paso de la cadena
+  assert.deepEqual(nextEnvidoOptions([]), ['envido', 'real_envido', 'falta_envido']);
+  assert.deepEqual(nextEnvidoOptions(['envido']), ['envido', 'real_envido', 'falta_envido']);
+  assert.deepEqual(nextEnvidoOptions(['envido', 'envido']), ['real_envido', 'falta_envido']);
+  assert.deepEqual(nextEnvidoOptions(['real_envido']), ['falta_envido']);
+  assert.deepEqual(nextEnvidoOptions(['envido', 'real_envido']), ['falta_envido']);
+  assert.deepEqual(nextEnvidoOptions(['envido', 'envido', 'real_envido']), ['falta_envido']);
+  assert.deepEqual(nextEnvidoOptions(['falta_envido']), []);
+  assert.deepEqual(nextEnvidoOptions(['envido', 'falta_envido']), []);
+
+  // Puntaje al aceptar (Quiero)
+  assert.equal(envidoChainQuieroPoints(['envido']), 2);
+  assert.equal(envidoChainQuieroPoints(['envido', 'envido']), 4);
+  assert.equal(envidoChainQuieroPoints(['real_envido']), 3);
+  assert.equal(envidoChainQuieroPoints(['envido', 'real_envido']), 5);
+  assert.equal(envidoChainQuieroPoints(['envido', 'envido', 'real_envido']), 7);
+  assert.equal(envidoChainQuieroPoints(['envido', 'falta_envido'], 10, 12, 15), 3);
+  assert.equal(envidoChainQuieroPoints(['envido', 'envido', 'falta_envido'], 20, 10, 30), 15);
+  assert.equal(envidoChainQuieroPoints(['envido', 'falta_envido'], 20, 22, 30), 8);
+
+  // Puntaje al rechazar (No Quiero)
+  assert.equal(envidoChainNoQuieroPoints(['envido']), 1);
+  assert.equal(envidoChainNoQuieroPoints(['real_envido']), 1);
+  assert.equal(envidoChainNoQuieroPoints(['falta_envido']), 1);
+  assert.equal(envidoChainNoQuieroPoints(['envido', 'envido']), 2);
+  assert.equal(envidoChainNoQuieroPoints(['envido', 'real_envido']), 2);
+  assert.equal(envidoChainNoQuieroPoints(['envido', 'envido', 'real_envido']), 4);
+  assert.equal(envidoChainNoQuieroPoints(['real_envido', 'falta_envido']), 3);
+  assert.equal(envidoChainNoQuieroPoints(['envido', 'envido', 'real_envido', 'falta_envido']), 7);
 });

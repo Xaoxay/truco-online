@@ -28,10 +28,11 @@ import {
   canCallTruco,
   nextTrucoLevel,
   whoGoesFirst,
-  envidoQuieroPoints,
-  envidoNoQuieroPoints,
+  nextEnvidoOptions,
+  envidoChainQuieroPoints,
+  envidoChainNoQuieroPoints,
+  formatEnvidoChain,
   trucoWinPoints,
-  faltaEnvidoPoints,
 } from '../engine/rules';
 import {
   botChooseCard,
@@ -113,6 +114,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const trucoLevelRef = useRef<TrucoLevel>('none');
   const trucoCallerRef = useRef<PlayerId | null>(null);
   const envidoPlayedRef = useRef(false);
+  const envidoChainRef = useRef<EnvidoType[]>([]);
   const firstCardPlayedRef = useRef(false);
   const currentTrickRef = useRef(0);
   const tricksRef = useRef<PlayedSlot[]>(emptyTricks());
@@ -206,6 +208,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const setTrucoCaller = (v: PlayerId | null) => { trucoCallerRef.current = v; setTrucoCallerState(v); };
   const [envidoPlayed, setEnvidoPlayedState] = useState(false);
   const setEnvidoPlayed = (v: boolean) => { envidoPlayedRef.current = v; setEnvidoPlayedState(v); };
+  const [envidoChain, setEnvidoChainState] = useState<EnvidoType[]>([]);
+  const setEnvidoChain = (v: EnvidoType[]) => { envidoChainRef.current = v; setEnvidoChainState(v); };
   const [firstCardPlayed, setFirstCardPlayedState] = useState(false);
   const setFirstCardPlayed = (v: boolean) => { firstCardPlayedRef.current = v; setFirstCardPlayedState(v); };
 
@@ -336,8 +340,16 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       } else if (key === '3' && playerHand.length >= 3 && canPlayCard) {
         handlePlayCard(2);
       }
-      // [E] Envido (solo en turno propio si la Mano actuó / es Mano, o en respuesta a Truco)
-      else if (key === 'e' && (canPlayerCallEnvidoOnTurn || canPlayerCallEnvidoOverTruco)) {
+      // [E] Envido (en turno propio, en respuesta a Truco, o subir Envido -> Envido)
+      else if (
+        key === 'e' &&
+        (canPlayerCallEnvidoOnTurn ||
+          canPlayerCallEnvidoOverTruco ||
+          (pendingCall &&
+            pendingCall.caller === 'opponent' &&
+            isEnvidoType(pendingCall.type) &&
+            nextEnvidoOptions(envidoChainRef.current).includes('envido')))
+      ) {
         handlePlayerCall('envido');
       }
       // [T] Truco / Retruco / Vale 4
@@ -654,6 +666,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     setTrucoLevel('none');
     setTrucoCaller(null);
     setEnvidoPlayed(false);
+    setEnvidoChain([]);
     setFirstCardPlayed(false);
     remoteEnvidoRef.current = null;
     pendingEnvidoRef.current = null;
@@ -1251,6 +1264,15 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         if (matchOverRef.current || roundEndedRef.current) break;
         const pend = pendingCallRef.current;
         if (pend && pend.caller === 'opponent' && pend.type === msg.call) break; // duplicado
+        if (isEnvidoType(msg.call)) {
+          if (envidoPlayedRef.current) break;
+          const allowed = nextEnvidoOptions(envidoChainRef.current);
+          if (!allowed.includes(msg.call as EnvidoType)) break;
+          if (pend && isTrucoType(pend.type)) {
+            pendingTrucoRef.current = { type: pend.type as 'truco' | 'retruco' | 'vale4', caller: pend.caller };
+          }
+          setEnvidoChain([...envidoChainRef.current, msg.call as EnvidoType]);
+        }
         // Subir un canto de truco = aceptar implícitamente el anterior
         if (pend && pend.caller === 'player' && isTrucoType(pend.type) && isTrucoType(msg.call)) {
           setTrucoLevel(pend.type as TrucoLevel);
@@ -1336,6 +1358,18 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       case 'CALL_MULTI': {
         if (matchOverRef.current || roundEndedRef.current) break;
         if (msg.seatIndex === mySeatIdx) break;
+        if (isEnvidoType(msg.call as any)) {
+          if (envidoPlayedRef.current) break;
+          const allowed = nextEnvidoOptions(envidoChainRef.current);
+          if (!allowed.includes(msg.call as EnvidoType)) break;
+          if (pendingCallRef.current && isTrucoType(pendingCallRef.current.type)) {
+            pendingTrucoRef.current = {
+              type: pendingCallRef.current.type as 'truco' | 'retruco' | 'vale4',
+              caller: pendingCallRef.current.caller,
+            };
+          }
+          setEnvidoChain([...envidoChainRef.current, msg.call as EnvidoType]);
+        }
         soundTruco();
         const callText = formatCallText(msg.call as any);
         const bubbleType = isEnvidoType(msg.call as any) ? 'envido' : 'canto';
@@ -1726,6 +1760,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       if (!envidoPlayedRef.current && trickIdx === 0 && botHand.length === 3 &&
           botShouldCallEnvido(botHand, roundView(), scoreO, scoreP)) {
         soundCall();
+        setEnvidoChain(['envido']);
         setPendingCall({ type: 'envido', caller: 'opponent' });
         triggerOppSpeech(botPhrase('envido'), 'envido');
         return;
@@ -1803,7 +1838,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     const other = otherPlayer(who);
     const pend = pendingCallRef.current;
     if (pend && pend.caller === who) return; // ya hay un canto mío esperando respuesta
-    if (isEnvidoType(callType) && envidoPlayedRef.current) return;
+    if (isEnvidoType(callType)) {
+      if (envidoPlayedRef.current) return;
+      const allowed = nextEnvidoOptions(envidoChainRef.current);
+      if (!allowed.includes(callType as EnvidoType)) return;
+      setEnvidoChain([...envidoChainRef.current, callType as EnvidoType]);
+    }
 
     // Si se canta Envido mientras hay un Truco pendiente del rival ("El envido está primero"), guardamos el Truco
     if (pend && isTrucoType(pend.type) && isEnvidoType(callType)) {
@@ -1879,11 +1919,24 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       const botEnvidoHand = isMulti
         ? getMultiTeamBestEnvidoHand(1)
         : (initialOppHandRef.current.length === 3 ? initialOppHandRef.current : oppHandCardsRef.current);
-      const resp = botRespondEnvido(botEnvidoHand, callType, scoreO, scoreP, config.goal);
-      const respTxt = botPhrase(resp);
-      triggerOppSpeech(respTxt, resp === 'quiero' ? 'envido' : 'canto');
-      if (isMulti) triggerSeatSpeech(1, respTxt, resp === 'quiero' ? 'envido' : 'canto');
-      handleCallResponse('opponent', resp, callType);
+      const chain = envidoChainRef.current.length > 0 ? envidoChainRef.current : [callType as EnvidoType];
+      const resp = botRespondEnvido(botEnvidoHand, chain, scoreO, scoreP, config.goal);
+      if (resp === 'envido' || resp === 'real_envido' || resp === 'falta_envido') {
+        if (nextEnvidoOptions(chain).includes(resp)) {
+          const updatedChain = [...chain, resp];
+          setEnvidoChain(updatedChain);
+          const raiseTxt = formatCallText(resp);
+          triggerOppSpeech(raiseTxt, 'envido');
+          if (isMulti) triggerSeatSpeech(1, raiseTxt, 'envido');
+          setPendingCall({ type: resp, caller: 'opponent' });
+          return;
+        }
+      }
+      const finalResp: 'quiero' | 'no_quiero' = resp === 'no_quiero' ? 'no_quiero' : 'quiero';
+      const respTxt = botPhrase(finalResp);
+      triggerOppSpeech(respTxt, finalResp === 'quiero' ? 'envido' : 'canto');
+      if (isMulti) triggerSeatSpeech(1, respTxt, finalResp === 'quiero' ? 'envido' : 'canto');
+      handleCallResponse('opponent', finalResp, callType);
     } else {
       const botTrucoHand = isMulti ? getMultiTeamBestHand(1) : oppHandCardsRef.current;
       const resp = botRespondTruco(botTrucoHand, callType as TrucoLevel, {
@@ -1931,11 +1984,14 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     // Regla Oficial: gana el que tenga más tantos; en caso de empate gana la Mano
     const playerWins = pEnvido > oEnvido || (pEnvido === oEnvido && isPlayerTeamMano);
 
-    let pts = envidoQuieroPoints(callType);
-    if (callType === 'falta_envido') {
-      const { p, o } = scoreRef.current;
-      pts = playerWins ? faltaEnvidoPoints(p, o, config.goal) : faltaEnvidoPoints(o, p, config.goal);
-    }
+    const activeChain: EnvidoType[] = envidoChainRef.current.length > 0
+      ? envidoChainRef.current
+      : [callType as EnvidoType];
+    const { p, o } = scoreRef.current;
+    const winnerScore = playerWins ? p : o;
+    const loserScore = playerWins ? o : p;
+    const pts = envidoChainQuieroPoints(activeChain, winnerScore, loserScore, config.goal);
+    const chainLabel = formatEnvidoChain(activeChain);
 
     // Los tantos se suman inmediatamente
     const ended = addScore(playerWins ? 'player' : 'opponent', pts);
@@ -1954,7 +2010,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       oEnvido,
       winnerTeam: playerWins ? 'player' : 'opponent',
       pts,
-      callType,
+      callType: chainLabel,
       reason,
       isMano: isPlayerTeamMano,
     });
@@ -2098,7 +2154,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     if (isEnvidoType(callType)) {
       setEnvidoPlayed(true);
       if (resp === 'no_quiero') {
-        const pts = envidoNoQuieroPoints(callType);
+        const activeChain: EnvidoType[] = envidoChainRef.current.length > 0
+          ? envidoChainRef.current
+          : [callType as EnvidoType];
+        const pts = envidoChainNoQuieroPoints(activeChain);
         const winLabel = caller === 'player' ? pLabel : oLabel;
         if (caller === 'player') {
           soundWinRound();
@@ -2695,6 +2754,22 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 >
                   <span>No Quiero</span> {isDesktop && <kbd className="btn-kbd">N</kbd>}
                 </button>
+                {isEnvidoType(pendingCall.type) && nextEnvidoOptions(envidoChain).map(opt => (
+                  <button
+                    key={opt}
+                    className={`btn-callout ${opt === 'envido' ? 'envido-btn' : ''}`}
+                    onClick={() => handlePlayerCall(opt)}
+                  >
+                    <span>
+                      {opt === 'envido'
+                        ? 'Envido (+2)'
+                        : opt === 'real_envido'
+                        ? 'Real Envido (+3)'
+                        : 'Falta Envido'}
+                    </span>
+                    {opt === 'envido' && isDesktop && <kbd className="btn-kbd">E</kbd>}
+                  </button>
+                ))}
                 {pendingCall.type === 'truco' && (
                   <button
                     className="btn-callout truco-action"
@@ -2704,13 +2779,29 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   </button>
                 )}
                 {pendingCall.type === 'truco' && canPlayerCallEnvidoOverTruco && (
-                  <button
-                    className="btn-callout envido-btn"
-                    onClick={() => handlePlayerCall('envido')}
-                    title="El Envido está primero"
-                  >
-                    <span>Envido ({myEnvidoPoints} pts)</span>
-                  </button>
+                  <>
+                    <button
+                      className="btn-callout envido-btn"
+                      onClick={() => handlePlayerCall('envido')}
+                      title="El Envido está primero"
+                    >
+                      <span>Envido ({myEnvidoPoints} pts)</span> {isDesktop && <kbd className="btn-kbd">E</kbd>}
+                    </button>
+                    <button
+                      className="btn-callout"
+                      onClick={() => handlePlayerCall('real_envido')}
+                      title="El Envido está primero"
+                    >
+                      <span>Real Envido</span>
+                    </button>
+                    <button
+                      className="btn-callout"
+                      onClick={() => handlePlayerCall('falta_envido')}
+                      title="El Envido está primero"
+                    >
+                      <span>Falta Envido</span>
+                    </button>
+                  </>
                 )}
                 {pendingCall.type === 'retruco' && (
                   <button
@@ -2801,6 +2892,21 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 >
                   <span>No Quiero</span>
                 </button>
+                {isEnvidoType(pendingCall.type) && nextEnvidoOptions(envidoChain).map(opt => (
+                  <button
+                    key={opt}
+                    className={`btn-callout ${opt === 'envido' ? 'envido-btn' : ''}`}
+                    onClick={() => handlePlayerCall(opt, 'opponent')}
+                  >
+                    <span>
+                      {opt === 'envido'
+                        ? 'Envido (+2)'
+                        : opt === 'real_envido'
+                        ? 'Real Envido (+3)'
+                        : 'Falta Envido'}
+                    </span>
+                  </button>
+                ))}
                 {pendingCall.type === 'truco' && (
                   <button className="btn-callout truco-action" onClick={() => handlePlayerCall('retruco', 'opponent')}>
                     <span>¡Retruco!</span>
@@ -2967,7 +3073,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         <div className="envido-modal-overlay" onClick={() => setEnvidoModal(null)}>
           <div className="envido-modal-card" onClick={e => e.stopPropagation()}>
             <div className="envido-modal-header">
-              <span className="envido-modal-badge">{envidoModal.callType.toUpperCase().replace('_', ' ')}</span>
+              <span className="envido-modal-badge">{envidoModal.callType.toUpperCase().replace(/_/g, ' ')}</span>
               <h3 className="envido-modal-title">Resultado del Envido</h3>
             </div>
             

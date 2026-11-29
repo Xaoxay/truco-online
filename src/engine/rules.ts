@@ -1,5 +1,5 @@
 // ─── Truco Criollo – Game Rules ─────────────────────────────────
-import type { Card, Trick, TrickWinner, PlayerId, RoundState, TrucoLevel } from './types';
+import type { Card, Trick, TrickWinner, PlayerId, RoundState, TrucoLevel, EnvidoType } from './types';
 
 // ─── Trick evaluation ───────────────────────────────────────────
 
@@ -144,6 +144,48 @@ export function envidoNoQuieroPoints(envidoType: string): number {
     case 'falta_envido': return 1;
     default: return 1;
   }
+}
+
+/** Allowed next Envido raises given the current chain (e.g. Envido -> Envido (2+2) -> Real -> Falta). */
+export function nextEnvidoOptions(chain: EnvidoType[]): EnvidoType[] {
+  if (chain.length === 0) return ['envido', 'real_envido', 'falta_envido'];
+  const last = chain[chain.length - 1];
+  if (last === 'falta_envido') return [];
+  if (last === 'real_envido') return ['falta_envido'];
+  const envidoCount = chain.filter(c => c === 'envido').length;
+  return envidoCount < 2
+    ? ['envido', 'real_envido', 'falta_envido']
+    : ['real_envido', 'falta_envido'];
+}
+
+/** Total points awarded when an Envido chain is accepted (Quiero). */
+export function envidoChainQuieroPoints(
+  chain: EnvidoType[],
+  winnerScore: number = 0,
+  loserScore: number = 0,
+  goal: number = 15,
+): number {
+  if (chain.length === 0) return 0;
+  if (chain.includes('falta_envido')) {
+    return faltaEnvidoPoints(winnerScore, loserScore, goal);
+  }
+  return chain.reduce((sum, item) => sum + (item === 'real_envido' ? 3 : 2), 0);
+}
+
+/** Points awarded to the raiser when the last raise in an Envido chain is rejected (No Quiero). */
+export function envidoChainNoQuieroPoints(chain: EnvidoType[]): number {
+  if (chain.length <= 1) return 1;
+  return chain
+    .slice(0, -1)
+    .reduce((sum, item) => sum + (item === 'real_envido' ? 3 : 2), 0);
+}
+
+/** Human-readable label for an Envido call chain. */
+export function formatEnvidoChain(chain: EnvidoType[]): string {
+  if (chain.length === 0) return 'Envido';
+  return chain
+    .map(c => (c === 'envido' ? 'Envido' : c === 'real_envido' ? 'Real Envido' : 'Falta Envido'))
+    .join(' + ');
 }
 
 /** Points the round is worth based on truco level (when someone wins tricks) */

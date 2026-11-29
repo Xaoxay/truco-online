@@ -1,6 +1,6 @@
 // ─── Truco Bot AI ("Don Florencio") ─────────────────────────────
-import type { Card, RoundState, TrucoLevel, PlayerId } from './types';
-import { calculateEnvido, canCallEnvido } from './rules';
+import type { Card, RoundState, TrucoLevel, PlayerId, EnvidoType } from './types';
+import { calculateEnvido, canCallEnvido, nextEnvidoOptions, envidoChainQuieroPoints } from './rules';
 
 // ─── Card selection ─────────────────────────────────────────────
 
@@ -152,28 +152,43 @@ export function botShouldCallEnvido(
   return envido >= threshold && Math.random() > 0.3;
 }
 
-/** Respond to envido call */
+/** Respond to envido call or chain (may accept, reject, or raise to Envido/Real/Falta). */
 export function botRespondEnvido(
   hand: Card[],
-  envidoType: string,
+  chainOrType: EnvidoType[] | string,
   myScore: number,
   oppScore: number,
   goal: number,
-): 'quiero' | 'no_quiero' {
+): 'quiero' | 'no_quiero' | EnvidoType {
   const envido = calculateEnvido(hand);
+  const chain: EnvidoType[] = Array.isArray(chainOrType)
+    ? chainOrType
+    : [chainOrType as EnvidoType];
+  const options = nextEnvidoOptions(chain);
+  const hasFalta = chain.includes('falta_envido');
 
-  if (envidoType === 'falta_envido') {
-    // Only accept falta envido with very strong hand
-    return envido >= 31 ? 'quiero' : 'no_quiero';
+  if (hasFalta) {
+    const faltaThresh = myScore < oppScore ? 29 : 31;
+    return envido >= faltaThresh ? 'quiero' : 'no_quiero';
   }
 
-  if (envidoType === 'real_envido') {
-    return envido >= 27 ? 'quiero' : 'no_quiero';
+  // With strong points, consider escalating along the chain
+  if (envido >= 32 && options.includes('falta_envido') && Math.random() > 0.55) {
+    return 'falta_envido';
+  }
+  if (envido >= 30 && options.includes('real_envido') && Math.random() > 0.5) {
+    return 'real_envido';
+  }
+  if (envido >= 29 && options.includes('envido') && Math.random() > 0.45) {
+    return 'envido';
   }
 
-  // Regular envido
-  // Accept more liberally when behind
-  const threshold = myScore < oppScore ? 24 : 26;
+  const staked = envidoChainQuieroPoints(chain, myScore, oppScore, goal);
+  let threshold = myScore < oppScore ? 24 : 26;
+  if (staked >= 7) threshold = myScore < oppScore ? 28 : 29;
+  else if (staked >= 4) threshold = myScore < oppScore ? 26 : 27;
+  else if (staked === 3) threshold = myScore < oppScore ? 26 : 27;
+
   return envido >= threshold ? 'quiero' : 'no_quiero';
 }
 
