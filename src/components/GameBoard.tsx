@@ -2764,7 +2764,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
           {/* Botones de acción directa para Tirar Carta (no depende exclusivamente de tocar el naipe) */}
           {canPlayCard && playerHand.length > 0 && (
-            <div className="quick-throw-cards-bar" role="toolbar" aria-label="Tirar Carta">
+            <div className="quick-throw-cards-bar player-quick-throw" role="toolbar" aria-label="Tirar Carta">
               <span className="quick-throw-title">Tirar:</span>
               {playerHand.map((c, idx) => (
                 <button
