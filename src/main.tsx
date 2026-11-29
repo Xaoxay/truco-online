@@ -268,6 +268,7 @@ function MainApp() {
 
   // ─── Start Offline / Bot Game ──────────────────────────────────
   const handleStartGame = (newConfig: RoomConfig) => {
+    try { localStorage.removeItem('truco_active_match_1v1'); } catch {}
     networkRef.current?.destroy();
     networkRef.current = null;
     setPendingRoundData(null);

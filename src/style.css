@@ -951,9 +951,9 @@ legend {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *:before,
-  *:after {
+  .shell *,
+  .shell *:before,
+  .shell *:after {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
