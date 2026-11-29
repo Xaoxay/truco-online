@@ -12,14 +12,14 @@ export function TableDeck({ onShuffleAndCut, isShuffling }: TableDeckProps) {
   return (
     <div
       className={`table-side-deck ${isShuffling ? 'is-shuffling pro-shuffle-active' : ''}`}
-      onClick={onShuffleAndCut}
+      onClick={!isShuffling ? onShuffleAndCut : undefined}
       title="El Mazo de Truco (Toca para mezclar y cortar)"
       role="button"
       tabIndex={0}
     >
-      <div className="deck-shadow" />
+      {!isShuffling && <div className="deck-shadow" />}
       {isShuffling ? (
-        <div className="pro-shuffle-rig" aria-hidden="true">
+        <div className="pro-shuffle-rig">
           {/* Mitad Izquierda del Mazo */}
           <div className="shuffle-pile pile-left">
             <div className="pile-card p1"><CardBack small /></div>

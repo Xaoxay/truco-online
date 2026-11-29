@@ -1334,22 +1334,28 @@ body {
 
 /* Animación de mezcla (Shuffling) y Barajado Profesional 3D */
 .table-side-deck.pro-shuffle-active {
-  box-shadow: 0 0 26px rgba(245, 158, 11, 0.65), 0 10px 32px rgba(0, 0, 0, 0.75);
+  box-shadow: none;
   animation: deckPulseGlow 2.2s ease-in-out infinite;
 }
 
 @keyframes deckPulseGlow {
-  0% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.3)); }
-  45% { transform: scale(1.08); filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.75)); }
-  85% { transform: scale(1.02); filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.5)); }
-  100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.3)); }
+  0% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.3)); }
+  45% { transform: scale(1.06); filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.65)); }
+  85% { transform: scale(1.02); filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.45)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.3)); }
 }
 
 .pro-shuffle-rig {
   position: relative;
-  width: 52px;
-  height: 76px;
+  width: 48px;
+  height: 72px;
   perspective: 600px;
+}
+
+.pro-shuffle-rig .card-back-argentina.small-back {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 6px;
 }
 
 /* Pilas divididas izquierda y derecha */
@@ -1357,8 +1363,8 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 52px;
-  height: 76px;
+  width: 100%;
+  height: 100%;
   transform-origin: center bottom;
 }
 
@@ -1374,28 +1380,26 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.68);
 }
 .shuffle-pile .pile-card.p1 { transform: translate(-2px, -2px); }
 .shuffle-pile .pile-card.p2 { transform: translate(2px, 2px); }
 .shuffle-pile .pile-card.p3 { transform: translate(0, 0); }
 
 @keyframes shufflePileLeft {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  18% { transform: translate(-42px, -6px) rotate(-18deg); }
-  38% { transform: translate(-28px, 2px) rotate(-8deg); }
-  58% { transform: translate(-14px, -8px) rotate(-4deg); }
-  78% { transform: translate(0, 0) rotate(0deg); }
-  100% { transform: translate(0, 0) rotate(0deg); }
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  18% { transform: translate(-38px, -5px) rotate(-16deg); opacity: 1; }
+  40% { transform: translate(-24px, 1px) rotate(-8deg); opacity: 1; }
+  62% { transform: translate(-10px, -4px) rotate(-3deg); opacity: 1; }
+  76%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
 }
 
 @keyframes shufflePileRight {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  18% { transform: translate(42px, -6px) rotate(18deg); }
-  38% { transform: translate(28px, 2px) rotate(8deg); }
-  58% { transform: translate(14px, -8px) rotate(4deg); }
-  78% { transform: translate(0, 0) rotate(0deg); }
-  100% { transform: translate(0, 0) rotate(0deg); }
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  18% { transform: translate(38px, -5px) rotate(16deg); opacity: 1; }
+  40% { transform: translate(24px, 1px) rotate(8deg); opacity: 1; }
+  62% { transform: translate(10px, -4px) rotate(3deg); opacity: 1; }
+  76%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
 }
 
 /* Cascada entrelazada central (Riffle) */
@@ -1403,16 +1407,17 @@ body {
   position: absolute;
   top: 0;
   left: 0;
-  width: 52px;
-  height: 76px;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  z-index: 4;
 }
 
 .shuffle-riffle-cascade .cascade-leaf {
   position: absolute;
   inset: 0;
   border-radius: 6px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 .shuffle-riffle-cascade .cascade-leaf.leaf-1 {
@@ -1429,31 +1434,31 @@ body {
 }
 
 @keyframes riffleLeaf1 {
-  0%, 15% { opacity: 0; transform: translate(-32px, -8px) rotate(-16deg) scale(0.95); }
-  26% { opacity: 1; transform: translate(-14px, -2px) rotate(-6deg); }
-  46% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
-  75%, 100% { opacity: 0; transform: translate(0, 0); }
+  0%, 14% { opacity: 0; transform: translate(-30px, -6px) rotate(-14deg) scale(0.96); }
+  25% { opacity: 1; transform: translate(-12px, -2px) rotate(-5deg); }
+  48%, 74% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  80%, 100% { opacity: 0; transform: translate(0, 0); }
 }
 
 @keyframes riffleLeaf2 {
-  0%, 20% { opacity: 0; transform: translate(32px, -8px) rotate(16deg) scale(0.95); }
-  32% { opacity: 1; transform: translate(14px, -1px) rotate(6deg); }
-  50% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
-  75%, 100% { opacity: 0; transform: translate(0, 0); }
+  0%, 19% { opacity: 0; transform: translate(30px, -6px) rotate(14deg) scale(0.96); }
+  30% { opacity: 1; transform: translate(12px, -1px) rotate(5deg); }
+  52%, 74% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  80%, 100% { opacity: 0; transform: translate(0, 0); }
 }
 
 @keyframes riffleLeaf3 {
-  0%, 28% { opacity: 0; transform: translate(-26px, -4px) rotate(-10deg) scale(0.95); }
-  40% { opacity: 1; transform: translate(-6px, 1px) rotate(-3deg); }
-  58% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
-  75%, 100% { opacity: 0; transform: translate(0, 0); }
+  0%, 26% { opacity: 0; transform: translate(-22px, -3px) rotate(-9deg) scale(0.96); }
+  38% { opacity: 1; transform: translate(-5px, 1px) rotate(-2deg); }
+  58%, 74% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  80%, 100% { opacity: 0; transform: translate(0, 0); }
 }
 
 @keyframes riffleLeaf4 {
-  0%, 35% { opacity: 0; transform: translate(26px, -4px) rotate(10deg) scale(0.95); }
-  46% { opacity: 1; transform: translate(6px, 1px) rotate(2deg); }
-  64% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
-  75%, 100% { opacity: 0; transform: translate(0, 0); }
+  0%, 33% { opacity: 0; transform: translate(22px, -3px) rotate(9deg) scale(0.96); }
+  44% { opacity: 1; transform: translate(5px, 1px) rotate(2deg); }
+  64%, 74% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  80%, 100% { opacity: 0; transform: translate(0, 0); }
 }
 
 /* Corte tradicional del mazo */
@@ -1462,29 +1467,51 @@ body {
   inset: 0;
   border-radius: 6px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75);
+  z-index: 6;
   animation: deckCutSnap 2.2s ease-in-out infinite;
 }
 
 @keyframes deckCutSnap {
-  0%, 72% {
+  0%, 68% {
     opacity: 0;
     transform: translate(0, 0);
   }
-  76% {
+  74% {
     opacity: 1;
-    transform: translate(32px, -16px) rotate(10deg);
+    transform: translate(28px, -14px) rotate(9deg);
   }
-  86% {
-    transform: translate(36px, 8px) rotate(4deg);
+  85% {
+    opacity: 1;
+    transform: translate(30px, 6px) rotate(4deg);
   }
-  94% {
+  94%, 100% {
     transform: translate(0, 0) rotate(0deg);
     opacity: 1;
   }
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 1;
-  }
+}
+
+.shuffle-stage-pill {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  background: rgba(14, 7, 3, 0.92);
+  border: 1.5px solid rgba(244, 196, 48, 0.55);
+  color: #fef08a;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.felt-center.is-shuffling-stage .table-center-layout {
+  opacity: 0.22;
+  transition: opacity 0.25s ease;
 }
 
 /* ========================================================
@@ -1738,6 +1765,7 @@ body {
   gap: 5px;
   justify-content: center;
   align-items: flex-start;
+  min-height: 68px;
   z-index: 2;
 }
 
@@ -2021,19 +2049,20 @@ body {
 /* Toast */
 .game-toast-popup {
   position: absolute;
-  top: 52px;
+  top: 62px;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(18, 9, 4, 0.95);
   border: 1.5px solid var(--gold);
   color: #fff;
-  padding: 8px 18px;
+  padding: 7px 16px;
   border-radius: 100px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   box-shadow: 0 8px 24px rgba(0,0,0,0.8);
   z-index: 100;
   pointer-events: none;
+  white-space: nowrap;
 }
 
 /* Join Modal PIN Keypad */
@@ -2607,12 +2636,14 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
    DESKTOP PC BROWSER ENHANCEMENTS
    ======================================================== */
 .desktop-view.app-viewport {
-  max-width: 1140px;
-  width: 95vw;
-  height: 92vh;
-  border-radius: 28px;
-  border: 4px solid #3d2315;
-  box-shadow: 0 30px 80px rgba(0,0,0,0.9), 0 0 0 8px #190c06;
+  max-width: 1360px;
+  width: 97vw;
+  height: min(95dvh, 920px);
+  min-height: 0;
+  margin: auto;
+  border-radius: 24px;
+  border: 3px solid #4e2b17;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9), 0 0 0 6px #180b05;
 }
 
 .home-top-bar {
@@ -2818,29 +2849,37 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper.desktop-board-layout {
   display: grid;
-  grid-template-columns: 290px 1fr;
+  grid-template-columns: clamp(248px, 20vw, 286px) 1fr;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
 }
 
 .desktop-scoreboard-sidebar {
-  background: #120804;
-  border-right: 2px solid var(--wood-border);
-  padding: 16px 14px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(244, 196, 48, 0.06) 0%, transparent 55%),
+    linear-gradient(180deg, #1b0d06 0%, #110703 60%, #0b0402 100%);
+  border-right: 2px solid rgba(184, 134, 11, 0.32);
+  padding: 16px 15px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 14px;
   overflow-y: auto;
   z-index: 20;
+  box-shadow: inset -10px 0 24px rgba(0, 0, 0, 0.45);
 }
 
 .desktop-scoreboard-header h3 {
   font-family: Georgia, serif;
   color: var(--gold-light);
-  font-size: 16px;
+  font-size: 17px;
   margin-top: 4px;
+  letter-spacing: 0.3px;
 }
 
 .desktop-goal-text {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
@@ -2848,11 +2887,12 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   display: grid;
   grid-template-columns: 1fr 1px 1fr;
   gap: 10px;
-  background: #090402;
-  border: 1px solid var(--wood-border);
-  border-radius: 14px;
-  padding: 12px 10px;
-  margin: 12px 0;
+  background: radial-gradient(circle at top, #170b05 0%, #0a0402 100%);
+  border: 1.5px solid rgba(244, 196, 48, 0.28);
+  border-radius: 16px;
+  padding: 14px 10px;
+  margin: 4px 0;
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.85), 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .desktop-stick-col {
@@ -2865,48 +2905,62 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   font-size: 12px;
   font-weight: 800;
   color: var(--gold-light);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .desktop-stick-pts {
   font-family: Georgia, serif;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 900;
   color: #fff;
   margin: 2px 0 8px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
 .desktop-stick-divider {
-  background: rgba(255,255,255,0.1);
+  background: rgba(244, 196, 48, 0.16);
 }
 
 .desktop-shortcuts-guide {
-  background: rgba(255,255,255,0.03);
-  border: 1px dashed rgba(255,255,255,0.15);
-  border-radius: 10px;
-  padding: 10px;
+  margin-top: auto;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(244, 196, 48, 0.18);
+  border-radius: 12px;
+  padding: 11px 12px;
   font-size: 11px;
 }
 
 .desktop-shortcuts-guide h5 {
   color: var(--gold);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 11px;
   font-weight: 800;
+  letter-spacing: 0.3px;
 }
 
 .shortcut-row {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 4px;
-  color: #bbb;
-  font-size: 10px;
+  align-items: center;
+  margin-bottom: 5px;
+  color: #cbbba6;
+  font-size: 10.5px;
+}
+
+.shortcut-row:last-child {
+  margin-bottom: 0;
 }
 
 .shortcut-row b {
-  color: #fff;
-  background: rgba(255,255,255,0.1);
-  padding: 1px 4px;
-  border-radius: 4px;
+  color: #fef08a;
+  background: rgba(244, 196, 48, 0.1);
+  border: 1px solid rgba(244, 196, 48, 0.25);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
 }
 
 .btn-kbd {
@@ -2948,16 +3002,18 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
    ======================================================== */
 .game-layout-wrapper.desktop-board-layout {
   display: grid;
-  grid-template-columns: 290px 1fr;
-  height: 100vh;
-  max-height: 100vh;
+  grid-template-columns: clamp(248px, 20vw, 286px) 1fr;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
 .desktop-board-layout .game-table-container.wooden-table {
-  padding: 10px 24px 14px 24px;
-  height: 100vh;
-  max-height: 100vh;
+  padding: 10px 22px 10px 22px;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -3095,110 +3151,80 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 /* Área del jugador inferior en PC */
 .desktop-board-layout .player-area {
-  margin-top: 4px;
-  padding-bottom: 8px;
+  margin-top: 2px;
+  padding-bottom: 4px;
   width: 100%;
+  flex-shrink: 0;
 }
 
 .desktop-board-layout .player-badge-container {
-  margin-bottom: 6px;
+  margin-bottom: 3px;
 }
 
 .desktop-board-layout .player-badge {
-  padding: 5px 16px;
-  font-size: 14px;
+  padding: 4px 14px;
+  font-size: 13px;
 }
 
 .desktop-board-layout .player-callouts-bar {
-  margin: 6px 0 8px 0;
-  gap: 10px;
+  margin: 2px 0 4px 0;
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: center;
+  overflow: visible;
 }
 
 .desktop-board-layout .btn-callout {
-  padding: 7px 16px;
-  font-size: 13px;
+  padding: 5px 12px;
+  min-height: 32px !important;
+  font-size: 12px;
+}
+
+.desktop-board-layout .quick-throw-cards-bar {
+  margin: 1px 0 4px 0;
+  padding: 3px 10px;
+  max-width: 440px;
+}
+
+.desktop-board-layout .btn-throw-chip {
+  padding: 3px 10px !important;
+  min-height: 29px !important;
+  font-size: 12px !important;
 }
 
 .desktop-board-layout .player-hands-holder {
-  height: 132px;
+  height: clamp(88px, 12.2dvh, 118px);
 }
 
 .desktop-board-layout .player-hands-holder .truco-card-argentina {
-  width: 82px;
-  height: 124px;
+  width: clamp(60px, 8dvh, 80px);
+  height: clamp(88px, 12dvh, 118px);
   border-radius: 10px;
 }
 
-.desktop-view .felt-center,
-.desktop-board-layout .felt-center,
-.desktop-board-layout .felt-center.wood-table-felt-inset {
-  padding: 16px 24px !important;
-  width: 95% !important;
-  max-width: 900px !important;
-  min-height: 480px !important;
-  max-height: 64vh !important;
+.desktop-board-layout .senas-drawer {
+  margin-top: 2px;
+  padding: 3px 10px;
+  gap: 6px;
 }
 
-.desktop-view .table-center-layout,
-.desktop-board-layout .table-center-layout {
-  max-width: 660px !important;
-  width: 100% !important;
-  justify-content: center !important;
-  gap: 18px !important;
-}
-
-.desktop-view .trick-slots-container,
-.desktop-board-layout .trick-slots-container {
-  max-width: 560px !important;
-  width: 100% !important;
-  gap: 24px !important;
-}
-
-.desktop-view .trick-column,
-.desktop-board-layout .trick-column {
-  height: 300px !important;
-  min-width: 112px !important;
-  padding: 10px 8px !important;
-  border-radius: 18px !important;
-  background: rgba(0, 0, 0, 0.42) !important;
-  border: 2px solid rgba(244, 196, 48, 0.35) !important;
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.6) !important;
-}
-
-.desktop-view .trick-label,
-.desktop-board-layout .trick-label {
-  font-size: 15px !important;
-  font-weight: 900 !important;
-  color: rgba(244, 196, 48, 0.65) !important;
-}
-
-.desktop-view .trick-slot-opp,
-.desktop-view .trick-slot-me,
-.desktop-board-layout .trick-slot-opp,
-.desktop-board-layout .trick-slot-me {
-  width: 92px !important;
-  height: 138px !important;
-}
-
-.desktop-view .trick-slot-opp .truco-card-argentina,
-.desktop-view .trick-slot-me .truco-card-argentina,
-.desktop-board-layout .trick-slot-opp .truco-card-argentina,
-.desktop-board-layout .trick-slot-me .truco-card-argentina,
-.desktop-view .table-played-card,
-.desktop-board-layout .table-played-card {
-  width: 92px !important;
-  height: 138px !important;
-  border-radius: 10px !important;
+.desktop-board-layout .btn-sena-gesture {
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
 }
 
 .desktop-view .player-callouts-bar {
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 7px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  overflow: visible;
 }
 
 .desktop-view .btn-callout {
-  padding: 8px 16px;
-  font-size: 13px;
+  padding: 5px 12px;
+  font-size: 12px;
 }
 
 /* Multi-player (1v1, 2v2, 3v3) Table and Lobby styling */
@@ -3822,6 +3848,23 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 @keyframes dealFly1v1Opp {
   0% { transform: translate(0, 0) scale(0.9) rotate(0deg); opacity: 1; }
   100% { transform: translate(0, -180px) scale(0.68) rotate(-8deg); opacity: 0.1; }
+}
+
+.desktop-board-layout .flying-deal-card.deal-to-1v1-player {
+  animation: dealFly1v1PlayerDesktop 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+.desktop-board-layout .flying-deal-card.deal-to-1v1-opp {
+  animation: dealFly1v1OppDesktop 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+
+@keyframes dealFly1v1PlayerDesktop {
+  0% { transform: translate(0, 0) scale(1.1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(0, 240px) scale(1.25) rotate(6deg); opacity: 0.15; }
+}
+
+@keyframes dealFly1v1OppDesktop {
+  0% { transform: translate(0, 0) scale(1.1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(0, -220px) scale(0.85) rotate(-8deg); opacity: 0.15; }
 }
 
 /* Naipes volando en Multi (2v2 y 3v3) */
@@ -4827,6 +4870,10 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
     height: 50px;
   }
 
+  .opp-cards-row {
+    min-height: 52px;
+  }
+
   .table-row-top {
     gap: 4px;
   }
@@ -4910,6 +4957,10 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
     height: 44px;
   }
 
+  .opp-cards-row {
+    min-height: 46px;
+  }
+
   .senas-drawer {
     padding: 3px 6px;
     gap: 4px;
@@ -4990,24 +5041,17 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 /* ========================================================
-   DESKTOP PC 60FPS OPTIMIZATIONS & PROPORTIONATE TABLE CARDS
+   DESKTOP PC 60FPS OPTIMIZATIONS & ROUND WOODEN 1V1 TABLE
    ======================================================== */
 
-/* Aceleración por hardware en elementos animados */
+/* Aceleración por hardware sin pisar perspective 3D ni transforms del mazo */
 .turn-flow-ring,
-.table-felt-deck-carrier,
-.flying-deal-card,
-.pro-shuffle-rig,
-.shuffle-pile,
-.cascade-leaf,
-.shuffle-cut-block {
+.flying-deal-card {
   will-change: transform;
-  transform: translateZ(0);
   backface-visibility: hidden;
 }
 
 .truco-card-argentina {
-  transform: translateZ(0);
   backface-visibility: hidden;
 }
 
@@ -5020,15 +5064,17 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .desktop-board-layout .speech-bubble {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: rgba(14, 7, 3, 0.94) !important;
+  background: rgba(16, 8, 4, 0.94) !important;
 }
 
 /* Sombras optimizadas en PC para rasterizado liviano */
 .desktop-view.app-viewport {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 0 6px #190c06 !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88), 0 0 0 6px #170a04 !important;
 }
 
 .desktop-board-layout .table-felt-multi {
+  min-height: 0 !important;
+  max-height: 60vh !important;
   box-shadow:
     inset 0 0 28px rgba(0, 0, 0, 0.85),
     inset 0 1px 3px rgba(255, 255, 255, 0.18),
@@ -5036,98 +5082,213 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .desktop-board-layout .game-table-container.wooden-table {
-  box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.9) !important;
-  padding: 10px 24px 14px 24px !important;
-  height: 100vh !important;
-  max-height: 100vh !important;
+  box-shadow: inset 0 0 48px rgba(0, 0, 0, 0.92) !important;
+  padding: 8px 20px 8px 20px !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
 }
 
-/* Cartas de la Mesa en 1v1 en PC: Grandes, Nítidas y Proporcionadas */
-.desktop-view .felt-center.wood-table-felt-inset,
-.desktop-board-layout .felt-center.wood-table-felt-inset {
-  width: 95% !important;
-  max-width: 920px !important;
-  min-height: 480px !important;
-  max-height: 64vh !important;
-  padding: 16px 24px !important;
-  margin: 6px auto !important;
+/* Salón cálido de pulpería detrás de la mesa redonda 1v1 en PC */
+.desktop-board-layout .game-table-container.wooden-table.mode-1v1 {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(212, 148, 62, 0.16) 0%, rgba(44, 21, 9, 0.72) 45%, rgba(12, 5, 2, 0.98) 100%),
+    linear-gradient(180deg, #1b0d06 0%, #0d0502 100%) !important;
+}
+
+.desktop-board-layout .game-hud {
+  width: 100%;
+  max-width: 980px;
+  flex-shrink: 0;
+  border: 1px solid rgba(244, 196, 48, 0.16);
+  margin-bottom: 2px;
+}
+
+.desktop-board-layout .opponent-area {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+.desktop-board-layout .opponent-badge {
+  margin-bottom: 2px;
+  background: rgba(18, 9, 4, 0.92);
+  border-color: rgba(244, 196, 48, 0.25);
+}
+
+.desktop-board-layout .opp-cards-row {
+  min-height: 54px;
+}
+
+.desktop-board-layout .opp-cards-row .card-back-argentina.small-back {
+  width: 36px;
+  height: 54px;
+}
+
+/* ── MESA DE MADERA REDONDA 1v1 EN PC ────────────────────────────────── */
+.desktop-view .mode-1v1 .felt-center.wood-table-felt-inset,
+.desktop-board-layout .mode-1v1 .felt-center.wood-table-felt-inset {
+  --round-table-size: clamp(280px, 41.5dvh, 460px);
+  width: var(--round-table-size) !important;
+  height: var(--round-table-size) !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+  border-radius: 50% !important;
+  padding: clamp(16px, 2.2dvh, 24px) !important;
+  margin: 2px auto !important;
+  position: relative !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
   align-items: center !important;
+  /* Madera de nogal/cedro torneada con veta circular y brillo cálido */
+  background:
+    repeating-radial-gradient(
+      circle at 46% 42%,
+      rgba(255, 206, 148, 0.04) 0px,
+      rgba(255, 206, 148, 0.04) 3px,
+      rgba(0, 0, 0, 0.08) 3px,
+      rgba(0, 0, 0, 0.08) 9px
+    ),
+    radial-gradient(circle at 32% 24%, #a15e30 0%, #78411d 38%, #4d260e 74%, #2b1306 100%) !important;
+  border: 3px solid #240f04 !important;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.92),
+    0 6px 16px rgba(0, 0, 0, 0.78),
+    inset 0 2px 6px rgba(255, 224, 178, 0.3),
+    inset 0 -7px 14px rgba(0, 0, 0, 0.65) !important;
 }
 
-.desktop-view .table-center-layout,
-.desktop-board-layout .table-center-layout {
-  width: 100% !important;
-  max-width: 680px !important;
+/* Paño circular verde esmeralda embutido dentro de la mesa de madera */
+.desktop-view .mode-1v1 .felt-center.wood-table-felt-inset::before,
+.desktop-board-layout .mode-1v1 .felt-center.wood-table-felt-inset::before {
+  content: "";
+  position: absolute;
+  inset: clamp(15px, 2.1dvh, 24px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 44%, #1c683e 0%, #12482a 56%, #092917 100%);
+  border: 2px solid rgba(244, 196, 48, 0.44);
+  box-shadow:
+    inset 0 8px 24px rgba(0, 0, 0, 0.82),
+    0 1px 0 rgba(255, 214, 153, 0.25);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Filete dorado interior cosido en el paño circular */
+.desktop-view .mode-1v1 .felt-center.wood-table-felt-inset::after,
+.desktop-board-layout .mode-1v1 .felt-center.wood-table-felt-inset::after {
+  content: "";
+  position: absolute;
+  inset: clamp(24px, 3.2dvh, 34px);
+  border-radius: 50%;
+  border: 1px dashed rgba(244, 196, 48, 0.24);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.desktop-view .mode-1v1 .table-center-layout,
+.desktop-board-layout .mode-1v1 .table-center-layout {
+  position: relative;
+  z-index: 2;
+  width: 84% !important;
+  max-width: 300px !important;
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
 }
 
-.desktop-view .trick-slots-container,
-.desktop-board-layout .trick-slots-container {
+.desktop-view .mode-1v1 .trick-slots-container,
+.desktop-board-layout .mode-1v1 .trick-slots-container {
   width: 100% !important;
-  max-width: 580px !important;
-  gap: 26px !important;
+  max-width: 286px !important;
+  gap: clamp(6px, 1dvh, 12px) !important;
   display: flex !important;
   justify-content: center !important;
   align-items: center !important;
 }
 
-.desktop-view .trick-column,
-.desktop-board-layout .trick-column {
+.desktop-view .mode-1v1 .trick-column,
+.desktop-board-layout .mode-1v1 .trick-column {
   flex: 1 !important;
-  height: 300px !important;
-  min-width: 114px !important;
-  max-width: 140px !important;
-  padding: 10px 8px !important;
-  border-radius: 18px !important;
-  background: rgba(0, 0, 0, 0.44) !important;
-  border: 2px solid rgba(244, 196, 48, 0.35) !important;
-  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.65) !important;
+  height: clamp(138px, 19.5dvh, 216px) !important;
+  min-width: 0 !important;
+  max-width: 90px !important;
+  padding: 5px 4px !important;
+  border-radius: 14px !important;
+  background: rgba(6, 22, 13, 0.48) !important;
+  border: 1.5px solid rgba(244, 196, 48, 0.34) !important;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55) !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
   align-items: center !important;
 }
 
-.desktop-view .trick-label,
-.desktop-board-layout .trick-label {
-  font-size: 15px !important;
+.desktop-view .mode-1v1 .trick-label,
+.desktop-board-layout .mode-1v1 .trick-label {
+  font-size: clamp(11px, 1.4dvh, 14px) !important;
   font-weight: 900 !important;
-  color: rgba(244, 196, 48, 0.7) !important;
-  letter-spacing: 0.8px !important;
+  color: rgba(244, 196, 48, 0.65) !important;
+  letter-spacing: 0.6px !important;
 }
 
-.desktop-view .trick-slot-opp,
-.desktop-view .trick-slot-me,
-.desktop-board-layout .trick-slot-opp,
-.desktop-board-layout .trick-slot-me {
-  width: 92px !important;
-  height: 138px !important;
+.desktop-view .mode-1v1 .trick-slot-opp,
+.desktop-view .mode-1v1 .trick-slot-me,
+.desktop-board-layout .mode-1v1 .trick-slot-opp,
+.desktop-board-layout .mode-1v1 .trick-slot-me {
+  width: clamp(46px, 6.6dvh, 74px) !important;
+  height: clamp(68px, 9.8dvh, 110px) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
 }
 
-.desktop-view .trick-slot-opp .truco-card-argentina,
-.desktop-view .trick-slot-me .truco-card-argentina,
-.desktop-board-layout .trick-slot-opp .truco-card-argentina,
-.desktop-board-layout .trick-slot-me .truco-card-argentina,
-.desktop-view .table-played-card,
-.desktop-board-layout .table-played-card {
-  width: 92px !important;
-  height: 138px !important;
-  border-radius: 10px !important;
+.desktop-view .mode-1v1 .trick-slot-opp .truco-card-argentina,
+.desktop-view .mode-1v1 .trick-slot-me .truco-card-argentina,
+.desktop-board-layout .mode-1v1 .trick-slot-opp .truco-card-argentina,
+.desktop-board-layout .mode-1v1 .trick-slot-me .truco-card-argentina,
+.desktop-view .mode-1v1 .table-played-card,
+.desktop-board-layout .mode-1v1 .table-played-card {
+  width: clamp(46px, 6.6dvh, 74px) !important;
+  height: clamp(68px, 9.8dvh, 110px) !important;
+  border-radius: 8px !important;
+}
+
+/* Posición del mazo en los bordes curvos de la mesa redonda 1v1 */
+.desktop-view .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-player,
+.desktop-board-layout .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-player {
+  bottom: 9% !important;
+  right: 8% !important;
+  transform: scale(0.86);
+}
+
+.desktop-view .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-opponent,
+.desktop-board-layout .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-opponent {
+  top: 9% !important;
+  left: 8% !important;
+  transform: scale(0.86);
+}
+
+/* Escala nítida del barajado al centro en PC */
+.desktop-view .table-felt-deck-carrier.deck-center-stage,
+.desktop-board-layout .table-felt-deck-carrier.deck-center-stage {
+  transform: translate(-50%, -50%) scale(1.44) !important;
+}
+
+.desktop-view .shuffle-stage-pill,
+.desktop-board-layout .shuffle-stage-pill {
+  top: 9%;
+  font-size: 12px;
+  padding: 4px 14px;
 }
 
 /* Cartas de la Mesa en Multi (2v2 y 3v3) en PC: Casilleros Fijos Ampliados */
 .desktop-board-layout .table-center-felt-cards {
   max-width: 620px !important;
-  min-height: 275px !important;
-  padding: 14px 24px !important;
+  min-height: 245px !important;
+  padding: 12px 22px !important;
   border-radius: 26px !important;
   background: rgba(8, 28, 16, 0.85) !important;
   border: 2px solid rgba(244, 196, 48, 0.35) !important;
@@ -5142,11 +5303,11 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .desktop-board-layout .fixed-trick-grid {
-  gap: 12px !important;
+  gap: 10px !important;
 }
 
 .desktop-board-layout .fixed-grid-row {
-  gap: 18px !important;
+  gap: 16px !important;
 }
 
 .desktop-board-layout .fixed-trick-slot {
@@ -5161,25 +5322,25 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .desktop-board-layout .fixed-slot-card-box {
-  width: 70px !important;
-  height: 105px !important;
+  width: 66px !important;
+  height: 98px !important;
   border-radius: 9px !important;
 }
 
 .desktop-board-layout .fixed-slot-card-box .truco-card-argentina,
 .desktop-board-layout .fixed-slot-card-box .truco-card-argentina.small-card {
-  width: 70px !important;
-  height: 105px !important;
+  width: 66px !important;
+  height: 98px !important;
   border-radius: 9px !important;
 }
 
 .desktop-board-layout .empty-card-placeholder {
-  width: 70px !important;
-  height: 105px !important;
+  width: 66px !important;
+  height: 98px !important;
   border-radius: 9px !important;
 }
 
 .desktop-board-layout .empty-card-placeholder .placeholder-avatar {
-  font-size: 28px !important;
+  font-size: 26px !important;
 }
 

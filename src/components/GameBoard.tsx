@@ -2401,7 +2401,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       )}
 
       {/* Main Table */}
-      <div className="game-table-container wooden-table">
+      <div className={`game-table-container wooden-table ${isMulti ? 'mode-multi' : 'mode-1v1'}`}>
         {/* Top HUD */}
         <div className="game-hud">
           <div className="anotador-mini" onClick={() => setScoreSheetOpen(true)}>
@@ -2461,7 +2461,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               const relManoSeat = (manoSeat - mySeatIdx + totalSeats) % totalSeats;
               return (
                 <div
-                  className={`table-felt-deck-carrier deck-dock-mano-${relManoSeat} ${dealPhase === 'shuffling' || dealPhase === 'dealing' ? 'deck-center-stage' : ''}`}
+                  className={`table-felt-deck-carrier deck-dock-mano-${relManoSeat} ${dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck ? 'deck-center-stage' : ''}`}
                 >
                   <TableDeck
                     onShuffleAndCut={handleShuffleAndCut}
@@ -2578,8 +2578,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               )}
             </div>
 
-            {/* The Felt Table (Center - Tapete verde embutido en madera) */}
-            <div className="felt-center wood-table-felt-inset">
+            {/* The Felt Table (Center - Mesa de Madera Redonda en 1v1 PC) */}
+            <div className={`felt-center wood-table-felt-inset ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
               {centerBanner && (
                 <div className={`center-call-banner active ${centerBanner.type || ''}`}>
                   <span className="banner-title">{centerBanner.text}</span>
@@ -2587,9 +2587,15 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 </div>
               )}
 
+              {(dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck) && (
+                <div className="shuffle-stage-pill" aria-live="polite">
+                  {dealPhase === 'dealing' ? '🎴 Repartiendo naipes...' : '🃏 Mezclando el mazo...'}
+                </div>
+              )}
+
               {/* Mazo dinámico 1v1: al centro en barajado/reparto, luego a la izquierda del que empieza */}
               <div
-                className={`table-felt-deck-carrier deck-dock-mano-1v1-${mano} ${dealPhase === 'shuffling' || dealPhase === 'dealing' ? 'deck-center-stage' : ''}`}
+                className={`table-felt-deck-carrier deck-dock-mano-1v1-${mano} ${dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck ? 'deck-center-stage' : ''}`}
               >
                 <TableDeck
                   onShuffleAndCut={handleShuffleAndCut}
@@ -2870,10 +2876,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             <button className="btn-sena-gesture" onClick={() => handleSendSena('😴')} title="Ojos cerrados (Ciegas)" aria-label="Ojos cerrados">😴</button>
           </div>
         </div>
-      </div>
 
-      {/* Toast Notification */}
-      {toastMsg && <div className="game-toast-popup show">{toastMsg}</div>}
+        {/* Toast Notification centered over the table */}
+        {toastMsg && <div className="game-toast-popup show">{toastMsg}</div>}
+      </div>
 
       {/* Matchstick Score Sheet Modal */}
       <ScoreSheet

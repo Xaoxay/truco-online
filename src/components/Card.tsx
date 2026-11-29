@@ -32,6 +32,14 @@ export function getCardBackUrl(): string {
   return `./cards/back.webp`;
 }
 
+// Preload card back once so shuffle animations and opponent hands paint without white flash
+let backPreloaded = false;
+if (typeof window !== 'undefined' && !backPreloaded) {
+  backPreloaded = true;
+  const img = new Image();
+  img.src = getCardBackUrl();
+}
+
 const suitSymbols: Record<string, string> = {
   espada: '⚔️',
   basto: '🌿',
@@ -112,7 +120,7 @@ export function CardFace({ card, onClick, disabled, small, className = '' }: Car
           alt={card.label}
           className="card-fournier-img"
           loading="eager"
-          decoding="async"
+          decoding="sync"
           draggable={false}
           onError={handleError}
         />
@@ -175,7 +183,7 @@ export function CardBack({ small, className = '' }: { small?: boolean; className
           alt="Dorso de naipe"
           className="card-fournier-img card-back-img"
           loading="eager"
-          decoding="async"
+          decoding="sync"
           draggable={false}
           onError={handleError}
         />
