@@ -10,26 +10,25 @@ interface CardProps {
   className?: string;
 }
 
-/** Obtiene la URL exacta de la carta de alta definición (WebP ultra liviano con fallback SVG/JPG) */
-export function getCardUrl(suit: string, num: number | string): string {
+/** Obtiene URL pública compatible tanto con localhost como con GitHub Pages (/truco-online/) */
+export function getPublicUrl(relativePath: string): string {
+  const clean = relativePath.replace(/^\.?\//, '');
   if (typeof window !== 'undefined') {
     const loc = window.location;
-    // Si corre en GitHub Pages (ej: xaoxay.github.io/truco-online)
     if (loc.hostname.includes('github.io') || loc.pathname.includes('/truco-online')) {
-      return `/truco-online/cards/${suit}-${num}.webp`;
+      return `/truco-online/${clean}`;
     }
   }
-  return `./cards/${suit}-${num}.webp`;
+  return `./${clean}`;
+}
+
+/** Obtiene la URL exacta de la carta de alta definición (WebP ultra liviano con fallback SVG/JPG) */
+export function getCardUrl(suit: string, num: number | string): string {
+  return getPublicUrl(`cards/${suit}-${num}.webp`);
 }
 
 export function getCardBackUrl(): string {
-  if (typeof window !== 'undefined') {
-    const loc = window.location;
-    if (loc.hostname.includes('github.io') || loc.pathname.includes('/truco-online')) {
-      return `/truco-online/cards/back.webp`;
-    }
-  }
-  return `./cards/back.webp`;
+  return getPublicUrl('cards/back.webp');
 }
 
 // Preload card back once so shuffle animations and opponent hands paint without white flash

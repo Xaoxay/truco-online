@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Card as CardType, PlayerId, TrucoLevel, EnvidoType, RoomConfig, RoundState } from '../engine/types';
 import { otherPlayer } from '../engine/types';
-import { CardFace, CardBack } from './Card';
+import { CardFace, CardBack, getPublicUrl } from './Card';
 import { PlayerHandsHoldingCards, OpponentHandsHoldingCards } from './HandsHoldingCards';
 import { TableDeck, CutModal } from './TableDeck';
 import ScoreSheet, { PhaseDisplay } from './ScoreSheet';
@@ -173,6 +173,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const setScorePlayer = (v: number) => { scoreRef.current.p = v; setScorePlayerState(v); };
   const setScoreOpp = (v: number) => { scoreRef.current.o = v; setScoreOppState(v); };
   const [scoreSheetOpen, setScoreSheetOpen] = useState(false);
+  const [showDesktopFosforos, setShowDesktopFosforos] = useState(false);
 
   // Round / Hand state
   const [playerHand, setPlayerHandState] = useState<CardType[]>([]);
@@ -1691,7 +1692,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   // ─── Award Truco points on Mazo or Rejection ─────────────────────
   // Al rechazar (o irse al mazo) se pagan los puntos del truco YA aceptado:
   // nada → 1, truco → 2, retruco → 3, vale cuatro → 4 (antes pagaba de menos).
-  const awardTrucoTo = (winner: PlayerId) => {
+  const awardTrucoTo = (winner: PlayerId, reason?: 'mazo' | 'no_quiero') => {
     if (roundEndedRef.current || matchOverRef.current) return;
     roundEndedRef.current = true;
     const pts = trucoWinPoints(trucoLevelRef.current);
@@ -1700,15 +1701,23 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       ? (winner === 'player' ? 'Nosotros' : 'Ellos')
       : (winner === 'player' ? (config.playerName || 'Vos') : (config.opponentName || 'Rival'));
 
+    const stripTitle = reason === 'mazo'
+      ? 'AL MAZO'
+      : reason === 'no_quiero'
+      ? 'NO QUIERO'
+      : `🏆 ¡Ganó ${winnerLabel} la mano! (+${pts} pts)`;
+    const stripSub = reason ? `Ganó ${winnerLabel} (+${pts} pts)` : '';
+    const stripType = reason ? 'call-strip' : 'win';
+
     if (winner === 'player') {
       soundWinRound();
       triggerPlayerSpeech(`🏆 ¡Nos llevamos los puntos! (+${pts} pts)`, 'win', 3200);
-      triggerCenterBanner(`🏆 ¡Ganó ${winnerLabel} la mano! (+${pts} pts)`, '', 'win', 3500);
+      triggerCenterBanner(stripTitle, stripSub, stripType, reason ? 2200 : 3500);
       showToast(`¡Ganaste los puntos de la mano! (+${pts} tantos)`);
     } else {
       soundLoseRound();
       triggerOppSpeech(`🏆 ¡Me llevo los puntos! (+${pts} pts)`, 'win', 3200);
-      triggerCenterBanner(`🏆 ¡Ganó ${winnerLabel} la mano! (+${pts} pts)`, '', 'win', 3500);
+      triggerCenterBanner(stripTitle, stripSub, stripType, reason ? 2200 : 3500);
       showToast(`${config.opponentName} sumó ${pts} tantos`);
     }
 
@@ -1763,6 +1772,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         setEnvidoChain(['envido']);
         setPendingCall({ type: 'envido', caller: 'opponent' });
         triggerOppSpeech(botPhrase('envido'), 'envido');
+        triggerCenterBanner('¡ENVIDO!', undefined, 'call-strip', 1350);
         return;
       }
 
@@ -1772,7 +1782,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         if (nextLevel && nextLevel !== 'none') {
           soundTruco();
           setPendingCall({ type: nextLevel, caller: 'opponent' });
-          triggerOppSpeech(botPhrase(nextLevel as any), 'canto');
+          const nextPhrase = botPhrase(nextLevel as any);
+          triggerOppSpeech(nextPhrase, 'canto');
+          triggerCenterBanner(nextPhrase.toUpperCase(), undefined, 'call-strip', 1350);
           return;
         }
       }
@@ -1861,6 +1873,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
     const callText = formatCallText(callType);
     const bubbleType = isEnvidoType(callType) ? 'envido' : 'canto';
+    triggerCenterBanner(callText.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
 
     if (who === 'player') {
       triggerPlayerSpeech(callText, bubbleType);
@@ -1928,6 +1941,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           const raiseTxt = formatCallText(resp);
           triggerOppSpeech(raiseTxt, 'envido');
           if (isMulti) triggerSeatSpeech(1, raiseTxt, 'envido');
+          triggerCenterBanner(raiseTxt.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
           setPendingCall({ type: resp, caller: 'opponent' });
           return;
         }
@@ -1958,6 +1972,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         // Subir = aceptar el canto del jugador
         setTrucoLevel(callType as TrucoLevel);
         setTrucoCaller('player');
+        triggerCenterBanner(respTxt.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
         setPendingCall({ type: resp, caller: 'opponent' });
       } else {
         handleCallResponse('opponent', resp, callType);
@@ -2195,12 +2210,15 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     // 2. Truco Resolution
     if (isTrucoType(callType)) {
       if (resp === 'no_quiero') {
-        awardTrucoTo(caller);
+        awardTrucoTo(caller, 'no_quiero');
         return;
       }
       setTrucoLevel(callType as TrucoLevel);
       setTrucoCaller(caller);
+      triggerCenterBanner('QUIERO', undefined, 'call-strip', 1350);
       showToast(`¡${callType.toUpperCase()} aceptado!`);
+    } else if (isEnvidoType(callType) && resp === 'quiero') {
+      triggerCenterBanner('QUIERO', undefined, 'call-strip', 1350);
     }
 
     // 3. Seguir jugando: el bot retoma su turno / se pasa el celu en modo local
@@ -2234,7 +2252,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       if (isMulti) triggerSeatSpeech(1, '¡Me voy al mazo!', 'canto');
       showToast(`${config.opponentName} se fue al mazo`);
     }
-    awardTrucoTo(otherPlayer(who));
+    awardTrucoTo(otherPlayer(who), 'mazo');
   };
 
   const handleSendSena = (gesture: string) => {
@@ -2397,110 +2415,177 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   return (
     <div className={`game-layout-wrapper ${isDesktop ? 'desktop-board-layout' : ''}`}>
-      {/* Desktop Matchstick Sidebar */}
+      {/* Desktop Floating Fósforos & Atajos Dock (bottom-left shadow corner) */}
       {isDesktop && (
-        <aside className="desktop-scoreboard-sidebar">
-          <div className="desktop-scoreboard-header">
-            <div className="home-badge" style={{ marginBottom: 6 }}>🇦🇷 ANOTADOR ARGENTINO</div>
-            <h3>Fósforos en Vivo</h3>
-            <span className="desktop-goal-text">Partida {matchType} a {config.goal} tantos</span>
-          </div>
+        <aside className={`desktop-scoreboard-sidebar desktop-floating-fosforos ${showDesktopFosforos ? 'expanded' : 'collapsed'}`}>
+          <button
+            type="button"
+            className="desktop-fosforos-toggle"
+            onClick={() => setShowDesktopFosforos(prev => !prev)}
+            title="Mostrar u ocultar Fósforos y Atajos de Teclado"
+          >
+            <span>🔥 Fósforos</span>
+            <span className="fosforos-mini-score">{scorePlayer}–{scoreOpp}</span>
+            <span className="fosforos-toggle-caret">{showDesktopFosforos ? '▾' : '▴'}</span>
+          </button>
 
-          <div className="desktop-stick-cols">
-            <div className="desktop-stick-col">
-              <div className="desktop-stick-name">{isMulti ? 'Nosotros' : config.playerName}</div>
-              <div className="desktop-stick-pts">{scorePlayer}</div>
-              <PhaseDisplay
-                label={config.goal === 30 ? 'Malas' : 'Tantos'}
-                score={Math.min(scorePlayer, 15)}
-                max={15}
-                active={true}
-              />
-              {config.goal === 30 && (
-                <PhaseDisplay
-                  label="Buenas"
-                  score={Math.max(0, scorePlayer - 15)}
-                  max={15}
-                  active={scorePlayer >= 15}
-                />
-              )}
+          {showDesktopFosforos && (
+            <div className="desktop-fosforos-popover">
+              <div className="desktop-scoreboard-header">
+                <h3>Fósforos en Vivo</h3>
+                <span className="desktop-goal-text">Partida {matchType} a {config.goal} tantos</span>
+              </div>
+
+              <div className="desktop-stick-cols">
+                <div className="desktop-stick-col">
+                  <div className="desktop-stick-name">{isMulti ? 'Nosotros' : config.playerName}</div>
+                  <div className="desktop-stick-pts">{scorePlayer}</div>
+                  <PhaseDisplay
+                    label={config.goal === 30 ? 'Malas' : 'Tantos'}
+                    score={Math.min(scorePlayer, 15)}
+                    max={15}
+                    active={true}
+                  />
+                  {config.goal === 30 && (
+                    <PhaseDisplay
+                      label="Buenas"
+                      score={Math.max(0, scorePlayer - 15)}
+                      max={15}
+                      active={scorePlayer >= 15}
+                    />
+                  )}
+                </div>
+
+                <div className="desktop-stick-divider" />
+
+                <div className="desktop-stick-col">
+                  <div className="desktop-stick-name">{isMulti ? 'Ellos' : config.opponentName}</div>
+                  <div className="desktop-stick-pts">{scoreOpp}</div>
+                  <PhaseDisplay
+                    label={config.goal === 30 ? 'Malas' : 'Tantos'}
+                    score={Math.min(scoreOpp, 15)}
+                    max={15}
+                    active={true}
+                  />
+                  {config.goal === 30 && (
+                    <PhaseDisplay
+                      label="Buenas"
+                      score={Math.max(0, scoreOpp - 15)}
+                      max={15}
+                      active={scoreOpp >= 15}
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div className="desktop-shortcuts-guide">
+                <h5>⌨️ Atajos de Teclado PC</h5>
+                <div className="shortcut-row"><span>Tirar carta:</span> <b>[1] [2] [3]</b></div>
+                <div className="shortcut-row"><span>Cantar Truco:</span> <b>[T]</b></div>
+                <div className="shortcut-row"><span>Cantar Envido:</span> <b>[E]</b></div>
+                <div className="shortcut-row"><span>Quiero / No Quiero:</span> <b>[Q] / [N]</b></div>
+                <div className="shortcut-row"><span>Irse al Mazo:</span> <b>[M]</b></div>
+              </div>
             </div>
-
-            <div className="desktop-stick-divider" />
-
-            <div className="desktop-stick-col">
-              <div className="desktop-stick-name">{isMulti ? 'Ellos' : config.opponentName}</div>
-              <div className="desktop-stick-pts">{scoreOpp}</div>
-              <PhaseDisplay
-                label={config.goal === 30 ? 'Malas' : 'Tantos'}
-                score={Math.min(scoreOpp, 15)}
-                max={15}
-                active={true}
-              />
-              {config.goal === 30 && (
-                <PhaseDisplay
-                  label="Buenas"
-                  score={Math.max(0, scoreOpp - 15)}
-                  max={15}
-                  active={scoreOpp >= 15}
-                />
-              )}
-            </div>
-          </div>
-
-          <div className="desktop-shortcuts-guide">
-            <h5>⌨️ Atajos de Teclado PC</h5>
-            <div className="shortcut-row"><span>Tirar carta:</span> <b>[1] [2] [3]</b></div>
-            <div className="shortcut-row"><span>Cantar Truco:</span> <b>[T]</b></div>
-            <div className="shortcut-row"><span>Cantar Envido:</span> <b>[E]</b></div>
-            <div className="shortcut-row"><span>Quiero / No Quiero:</span> <b>[Q] / [N]</b></div>
-            <div className="shortcut-row"><span>Irse al Mazo:</span> <b>[M]</b></div>
-          </div>
+          )}
         </aside>
       )}
 
       {/* Main Table */}
-      <div className={`game-table-container wooden-table ${isMulti ? 'mode-multi' : 'mode-1v1'}`}>
+      <div
+        className={`game-table-container wooden-table ${isMulti ? 'mode-multi' : 'mode-1v1'}`}
+        style={isDesktop ? { backgroundImage: `url(${getPublicUrl('bg-pulperia.webp')})` } : undefined}
+      >
         {/* Top HUD */}
         <div className="game-hud">
-          <div className="anotador-mini" onClick={() => setScoreSheetOpen(true)}>
+          {isDesktop && (
+            <div className="hud-actions-left">
+              <button className="btn-game-menu" onClick={onExit} title="Salir al menú">↩</button>
+              {onToggleLayout && (
+                <button
+                  className="btn-layout-toggle"
+                  onClick={onToggleLayout}
+                  title="Cambiar a vista celular"
+                >
+                  📱 Vista Móvil
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-hud-destrabar"
+                onClick={handleEmergencyDestrabe}
+                title="Destrabar o reanudar partida si se congela"
+              >
+                ⚡ Destrabar
+              </button>
+            </div>
+          )}
+
+          <div
+            className={`anotador-mini ${isDesktop ? 'gran-truco-scoreboard' : ''}`}
+            onClick={() => setScoreSheetOpen(true)}
+            title="Abrir anotador de fósforos"
+          >
             <div className="score-team">
               <span className="team-lbl">{isMulti ? 'Nosotros' : config.playerName}</span>
               <span className="team-pts">{scorePlayer}</span>
             </div>
-            <div className="score-divider"></div>
+            {isDesktop ? (
+              <div className="hud-truco-crest" aria-hidden="true">
+                <span className="crest-main">TRUCO</span>
+                <span className="crest-sub">ARGENTINO</span>
+              </div>
+            ) : (
+              <div className="score-divider"></div>
+            )}
             <div className="score-team">
               <span className="team-lbl">{isMulti ? 'Ellos' : config.opponentName}</span>
               <span className="team-pts">{scoreOpp}</span>
             </div>
-            <span style={{ fontSize: 13, color: 'var(--gold)' }}>📋</span>
+            {!isDesktop && <span style={{ fontSize: 13, color: 'var(--gold)' }}>📋</span>}
           </div>
 
-          <div className="round-info-pill">
-            Mano {currentTrick + 1} • {matchType.toUpperCase()} • A {config.goal} pts {trucoLevel !== 'none' && `• ${trucoLevel.toUpperCase()}`}
-          </div>
+          {!isDesktop && (
+            <div className="round-info-pill">
+              Mano {currentTrick + 1} • {matchType.toUpperCase()} • A {config.goal} pts {trucoLevel !== 'none' && `• ${trucoLevel.toUpperCase()}`}
+            </div>
+          )}
 
           <div className="hud-actions-right">
-            <button
-              type="button"
-              className="btn-hud-destrabar"
-              onClick={handleEmergencyDestrabe}
-              title="Destrabar o reanudar partida si se congela"
-            >
-              ⚡ Destrabar
-            </button>
-            {onToggleLayout && (
+            {isDesktop ? (
               <button
-                className="btn-layout-toggle"
-                onClick={onToggleLayout}
-                title={isDesktop ? "Cambiar a vista celular" : "Cambiar a vista pantalla completa PC"}
+                type="button"
+                className="hud-goal-badge"
+                onClick={() => setScoreSheetOpen(true)}
+                title={`Partida a ${config.goal} tantos • Ver Fósforos`}
               >
-                {isDesktop ? "📱 Vista Móvil" : "🖥️ Vista PC"}
+                <span className="goal-num">{config.goal}</span>
+                {trucoLevel !== 'none' && <span className="goal-truco-tag">{trucoLevel.toUpperCase()}</span>}
               </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-hud-destrabar"
+                  onClick={handleEmergencyDestrabe}
+                  title="Destrabar o reanudar partida si se congela"
+                >
+                  ⚡ Destrabar
+                </button>
+                {onToggleLayout && (
+                  <button
+                    className="btn-layout-toggle"
+                    onClick={onToggleLayout}
+                    title="Cambiar a vista pantalla completa PC"
+                  >
+                    🖥️ Vista PC
+                  </button>
+                )}
+                <button className="btn-game-menu" onClick={onExit} title="Salir al menú">
+                  ✕
+                </button>
+              </>
             )}
-            <button className="btn-game-menu" onClick={onExit} title="Salir al menú">
-              ✕
-            </button>
           </div>
         </div>
 
@@ -2639,6 +2724,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
             {/* The Felt Table (Center - Mesa de Madera Redonda en 1v1 PC) */}
             <div className={`felt-center wood-table-felt-inset ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
+              <div className="round-table-pedestal" aria-hidden="true" />
               {centerBanner && (
                 <div className={`center-call-banner active ${centerBanner.type || ''}`}>
                   <span className="banner-title">{centerBanner.text}</span>
