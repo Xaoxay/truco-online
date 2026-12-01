@@ -173,7 +173,21 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const setScorePlayer = (v: number) => { scoreRef.current.p = v; setScorePlayerState(v); };
   const setScoreOpp = (v: number) => { scoreRef.current.o = v; setScoreOppState(v); };
   const [scoreSheetOpen, setScoreSheetOpen] = useState(false);
-  const [showDesktopFosforos, setShowDesktopFosforos] = useState(false);
+  const [showDesktopFosforos, setShowDesktopFosforos] = useState(true);
+  const [showDesktopChat, setShowDesktopChat] = useState(true);
+  const [chatInput, setChatInput] = useState('');
+  const [chatMessages, setChatMessages] = useState<
+    { id: number; sender: string; text: string; isMe: boolean; kind: 'chat' | 'canto' }[]
+  >(() => [
+    {
+      id: 1,
+      sender: config.opponentName || 'Rival',
+      text: config.mode === 'online' ? '¡Buenas mesas! Arrancamos.' : '¡Buenas mesas! Que gane el mejor.',
+      isMe: false,
+      kind: 'chat',
+    },
+  ]);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Round / Hand state
   const [playerHand, setPlayerHandState] = useState<CardType[]>([]);
@@ -413,16 +427,105 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
   };
 
-  const triggerPlayerSpeech = (text: string, type: string = 'canto', duration: number = 3200) => {
+  const appendChat = (sender: string, text: string, isMe: boolean, kind: 'chat' | 'canto' = 'chat') => {
+    const clean = text.trim();
+    if (!clean) return;
+    setChatMessages(prev => {
+      const next = [
+        ...prev,
+        { id: Date.now() + Math.random(), sender, text: clean, isMe, kind },
+      ];
+      return next.length > 50 ? next.slice(next.length - 50) : next;
+    });
+    setTimeout(() => {
+      if (chatScrollRef.current) {
+        chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+      }
+    }, 30);
+  };
+
+  const triggerPlayerSpeech = (
+    text: string,
+    type: string = 'canto',
+    duration: number = 3200,
+    skipChatLog: boolean = false
+  ) => {
     setPlayerSpeech({ text, type });
     if (playerSpeechTimerRef.current) clearTimeout(playerSpeechTimerRef.current);
     playerSpeechTimerRef.current = setTimeout(() => setPlayerSpeech(null), duration);
+    if (!skipChatLog) {
+      appendChat(config.playerName || 'Vos', text, true, 'canto');
+    }
   };
 
-  const triggerOppSpeech = (text: string, type: string = 'canto', duration: number = 3200) => {
+  const triggerOppSpeech = (
+    text: string,
+    type: string = 'canto',
+    duration: number = 3200,
+    skipChatLog: boolean = false
+  ) => {
     setOppSpeech({ text, type });
     if (oppSpeechTimerRef.current) clearTimeout(oppSpeechTimerRef.current);
     oppSpeechTimerRef.current = setTimeout(() => setOppSpeech(null), duration);
+    if (!skipChatLog) {
+      appendChat(config.opponentName || 'Rival', text, false, 'canto');
+    }
+  };
+
+  const handleSendChat = (overrideText?: string) => {
+    const raw = typeof overrideText === 'string' ? overrideText : chatInput;
+    const text = raw.trim();
+    if (!text) return;
+    soundButton();
+    if (typeof overrideText !== 'string') setChatInput('');
+
+    const myLabel = isMulti ? (defaultMultiSeats[mySeatIdx]?.name || config.playerName || 'Vos') : (config.playerName || 'Vos');
+    appendChat(myLabel, text, true, 'chat');
+    triggerPlayerSpeech(text, 'info', 2600, true);
+    if (isMulti) triggerSeatSpeech(mySeatIdx, text, 'canto', 2600);
+
+    if (config.mode === 'online' && network) {
+      if (isMulti) {
+        network.sendMessage({
+          type: 'CHAT_MULTI',
+          fromSeat: mySeatIdx,
+          fromName: myLabel,
+          text,
+        });
+      } else {
+        network.sendMessage({
+          type: 'CHAT',
+          from: myLabel,
+          text,
+        });
+      }
+      return;
+    }
+
+    if (config.mode === 'bot' || isMulti) {
+      const replies = [
+        '¡Ojo que vengo con altura!',
+        '¡A ver si te animás a cantar!',
+        '¡Linda mano se armó en la pulpería!',
+        '¡Tranqui, que recién empieza!',
+        '¡Guardá el ancho para la tercera!',
+        '¡Ja! Ya veremos en la mesa.',
+      ];
+      const lower = text.toLowerCase();
+      let reply = replies[Math.floor(Math.random() * replies.length)];
+      if (lower.includes('suerte') || lower.includes('buena')) reply = '¡Gracias, igual para vos!';
+      else if (lower.includes('ment') || lower.includes('verso')) reply = '¿Yo mentir? ¡Jamás en esta mesa!';
+      else if (lower.includes('hola') || lower.includes('buenas')) reply = '¡Buenas! Servite un mate que repartimos.';
+      else if (lower.includes('vamos') || lower.includes('dale')) reply = '¡Dale que esto está picante!';
+
+      setTimeout(() => {
+        if (matchOverRef.current) return;
+        const botName = isMulti ? (defaultMultiSeats[1]?.name || 'Rival') : (config.opponentName || 'Don Florencio');
+        appendChat(botName, reply, false, 'chat');
+        triggerOppSpeech(reply, 'info', 2600, true);
+        if (isMulti) triggerSeatSpeech(1, reply, 'canto', 2600);
+      }, 780);
+    }
   };
 
   const triggerSeatSpeech = (seatIdx: number, text: string, type: string = 'canto', duration: number = 3200) => {
@@ -1306,7 +1409,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         break;
       }
       case 'CHAT': {
-        triggerOppSpeech(msg.text, 'info');
+        triggerOppSpeech(msg.text, 'info', 2800, true);
+        appendChat(msg.from || config.opponentName || 'Rival', msg.text, false, 'chat');
         break;
       }
       case 'DEAL_HAND_MULTI': {
@@ -1421,6 +1525,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       }
       case 'CHAT_MULTI': {
         triggerSeatSpeech(msg.fromSeat, msg.text, 'canto');
+        appendChat(msg.fromName || `Jugador ${msg.fromSeat + 1}`, msg.text, false, 'chat');
         break;
       }
       case 'GUEST_READY': {
@@ -2284,24 +2389,6 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
   };
 
-  const handleSendChat = (text: string) => {
-    soundButton();
-    triggerPlayerSpeech(text, 'info');
-    if (isMulti) triggerSeatSpeech(mySeatIdx, text, 'info');
-    if (config.mode === 'online' && network) {
-      if (isMulti) {
-        network.sendMessage({
-          type: 'CHAT_MULTI',
-          fromSeat: mySeatIdx,
-          fromName: config.playerName || 'Vos',
-          text,
-        });
-      } else {
-        network.sendMessage({ type: 'CHAT', text, from: config.playerName });
-      }
-    }
-  };
-
   const renderSeatStation = (seatIdx: number, orientation: 'top' | 'left' | 'right' = 'top') => {
     const seat = defaultMultiSeats[seatIdx];
     if (!seat) return null;
@@ -2415,22 +2502,22 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   return (
     <div className={`game-layout-wrapper ${isDesktop ? 'desktop-board-layout' : ''}`}>
-      {/* Desktop Floating Fósforos & Atajos Dock (bottom-left shadow corner) */}
+      {/* Desktop Left Anotador de Puntos (Fósforos en Vivo) */}
       {isDesktop && (
-        <aside className={`desktop-scoreboard-sidebar desktop-floating-fosforos ${showDesktopFosforos ? 'expanded' : 'collapsed'}`}>
+        <aside className={`desktop-scoreboard-sidebar desktop-left-anotador ${showDesktopFosforos ? 'expanded' : 'collapsed'}`}>
           <button
             type="button"
-            className="desktop-fosforos-toggle"
+            className="desktop-side-panel-header"
             onClick={() => setShowDesktopFosforos(prev => !prev)}
-            title="Mostrar u ocultar Fósforos y Atajos de Teclado"
+            title="Minimizar o mostrar el Anotador de Puntos"
           >
-            <span>🔥 Fósforos</span>
+            <span>🔥 Anotador</span>
             <span className="fosforos-mini-score">{scorePlayer}–{scoreOpp}</span>
-            <span className="fosforos-toggle-caret">{showDesktopFosforos ? '▾' : '▴'}</span>
+            <span className="fosforos-toggle-caret">{showDesktopFosforos ? '▾' : '▸'}</span>
           </button>
 
           {showDesktopFosforos && (
-            <div className="desktop-fosforos-popover">
+            <div className="desktop-left-anotador-body">
               <div className="desktop-scoreboard-header">
                 <h3>Fósforos en Vivo</h3>
                 <span className="desktop-goal-text">Partida {matchType} a {config.goal} tantos</span>
@@ -2479,13 +2566,77 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               </div>
 
               <div className="desktop-shortcuts-guide">
-                <h5>⌨️ Atajos de Teclado PC</h5>
-                <div className="shortcut-row"><span>Tirar carta:</span> <b>[1] [2] [3]</b></div>
-                <div className="shortcut-row"><span>Cantar Truco:</span> <b>[T]</b></div>
-                <div className="shortcut-row"><span>Cantar Envido:</span> <b>[E]</b></div>
-                <div className="shortcut-row"><span>Quiero / No Quiero:</span> <b>[Q] / [N]</b></div>
-                <div className="shortcut-row"><span>Irse al Mazo:</span> <b>[M]</b></div>
+                <h5>⌨️ Atajos PC</h5>
+                <div className="shortcut-row"><span>Cartas:</span> <b>[1] [2] [3]</b></div>
+                <div className="shortcut-row"><span>Truco / Envido:</span> <b>[T] / [E]</b></div>
+                <div className="shortcut-row"><span>Quiero / No:</span> <b>[Q] / [N]</b></div>
+                <div className="shortcut-row"><span>Al Mazo:</span> <b>[M]</b></div>
               </div>
+            </div>
+          )}
+        </aside>
+      )}
+
+      {/* Desktop Right Chat de la Mesa */}
+      {isDesktop && (
+        <aside className={`desktop-chat-panel ${showDesktopChat ? 'expanded' : 'collapsed'}`}>
+          <button
+            type="button"
+            className="desktop-side-panel-header"
+            onClick={() => setShowDesktopChat(prev => !prev)}
+            title="Minimizar o mostrar el Chat de la Mesa"
+          >
+            <span>💬 Chat de Mesa</span>
+            <span className="chat-online-dot" aria-hidden="true" />
+            <span className="fosforos-toggle-caret">{showDesktopChat ? '▾' : '◂'}</span>
+          </button>
+
+          {showDesktopChat && (
+            <div className="desktop-chat-body">
+              <div className="desktop-chat-messages" ref={chatScrollRef}>
+                {chatMessages.map(m => (
+                  <div
+                    key={m.id}
+                    className={`chat-msg-item ${m.isMe ? 'is-me' : 'is-other'} ${m.kind === 'canto' ? 'is-canto' : ''}`}
+                  >
+                    <span className="chat-msg-sender">{m.sender}:</span>{' '}
+                    <span className="chat-msg-text">{m.text}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="desktop-chat-quick">
+                {['¡Buena!', '¿Mentís?', '¡Vamos!', '¡Qué ligue!'].map(phrase => (
+                  <button
+                    key={phrase}
+                    type="button"
+                    className="btn-chat-quick"
+                    onClick={() => handleSendChat(phrase)}
+                  >
+                    {phrase}
+                  </button>
+                ))}
+              </div>
+
+              <form
+                className="desktop-chat-form"
+                onSubmit={e => {
+                  e.preventDefault();
+                  handleSendChat();
+                }}
+              >
+                <input
+                  type="text"
+                  className="desktop-chat-input"
+                  value={chatInput}
+                  onChange={e => setChatInput(e.target.value)}
+                  placeholder="Escribí en la mesa..."
+                  maxLength={90}
+                />
+                <button type="submit" className="btn-chat-send" aria-label="Enviar mensaje">
+                  ➤
+                </button>
+              </form>
             </div>
           )}
         </aside>
@@ -2494,7 +2645,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       {/* Main Table */}
       <div
         className={`game-table-container wooden-table ${isMulti ? 'mode-multi' : 'mode-1v1'}`}
-        style={isDesktop ? { backgroundImage: `url(${getPublicUrl('bg-pulperia.webp')})` } : undefined}
+        style={{ backgroundImage: `url(${getPublicUrl('bg-pulperia.webp')})` }}
       >
         {/* Top HUD */}
         <div className="game-hud">
@@ -2722,10 +2873,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               )}
             </div>
 
-            {/* The Felt Table (Center - Mesa de Madera Redonda en 1v1 PC) */}
-            <div className={`felt-center wood-table-felt-inset ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
-              <div className="round-table-pedestal" aria-hidden="true" />
-              {centerBanner && (
+            {/* The Round Mahogany Table + Grounded Pedestal (1v1) */}
+            <div className="round-table-stage">
+              <div className={`felt-center wood-table-felt-inset ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
+                {centerBanner && (
                 <div className={`center-call-banner active ${centerBanner.type || ''}`}>
                   <span className="banner-title">{centerBanner.text}</span>
                   {centerBanner.sub && <span className="banner-sub">{centerBanner.sub}</span>}
@@ -2775,6 +2926,13 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+
+              <div className="round-table-pedestal" aria-hidden="true">
+                <div className="pedestal-collar" />
+                <div className="pedestal-shaft" />
+                <div className="pedestal-base" />
               </div>
             </div>
           </>

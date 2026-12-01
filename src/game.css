@@ -2855,37 +2855,53 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .desktop-scoreboard-sidebar {
   position: fixed;
-  left: 16px;
-  bottom: 12px;
+  left: 14px;
+  top: 54px;
   z-index: 45;
+  width: clamp(204px, 16vw, 232px);
+  max-height: calc(100dvh - 68px);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  background: rgba(12, 8, 5, 0.78);
+  border: 1.5px solid rgba(244, 196, 48, 0.34);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
 }
 
-.desktop-fosforos-toggle {
-  display: inline-flex;
+.desktop-scoreboard-sidebar.collapsed {
+  width: auto;
+}
+
+.desktop-side-panel-header {
+  width: 100%;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  background: rgba(12, 8, 6, 0.78);
-  border: 1px solid rgba(244, 196, 48, 0.35);
+  padding: 8px 12px;
+  background: linear-gradient(180deg, rgba(46, 26, 12, 0.85) 0%, rgba(22, 12, 6, 0.9) 100%);
+  border: none;
+  border-bottom: 1px solid rgba(244, 196, 48, 0.22);
   color: #fde68a;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.desktop-fosforos-toggle:hover {
-  transform: translateY(-1px);
-  border-color: rgba(244, 196, 48, 0.75);
-  background: rgba(22, 13, 8, 0.9);
+.desktop-scoreboard-sidebar.collapsed .desktop-side-panel-header,
+.desktop-chat-panel.collapsed .desktop-side-panel-header {
+  border-bottom: none;
+}
+
+.desktop-left-anotador-body {
+  padding: 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
 }
 
 .fosforos-mini-score {
@@ -2902,27 +2918,161 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   font-size: 11px;
 }
 
-.desktop-fosforos-popover {
-  width: 248px;
-  max-height: min(68dvh, 520px);
-  overflow-y: auto;
-  background: rgba(14, 8, 4, 0.92);
-  border: 1.5px solid rgba(244, 196, 48, 0.36);
-  border-radius: 16px;
-  padding: 13px 12px;
+/* ── CHAT DE LA MESA A LA DERECHA EN PC ───────────────────────────────── */
+.desktop-chat-panel {
+  position: fixed;
+  right: 14px;
+  top: 54px;
+  z-index: 45;
+  width: clamp(212px, 17vw, 244px);
+  height: clamp(320px, 60dvh, 490px);
+  max-height: calc(100dvh - 118px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(12, 8, 5, 0.78);
+  border: 1.5px solid rgba(244, 196, 48, 0.34);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+.desktop-chat-panel.collapsed {
+  width: auto;
+  height: auto;
+}
+
+.chat-online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  margin-left: auto;
+}
+
+.desktop-chat-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 7px;
+}
+
+.desktop-chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 3px;
+}
+
+.desktop-chat-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.desktop-chat-messages::-webkit-scrollbar-thumb {
+  background: rgba(244, 196, 48, 0.3);
+  border-radius: 99px;
+}
+
+.chat-msg-item {
+  font-size: 11.5px;
+  line-height: 1.32;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+.chat-msg-item.is-me {
+  background: rgba(234, 179, 8, 0.14);
+  border: 1px solid rgba(234, 179, 8, 0.22);
+}
+
+.chat-msg-item.is-canto {
+  background: rgba(30, 58, 138, 0.25);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  font-size: 11px;
+}
+
+.chat-msg-sender {
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.chat-msg-item.is-me .chat-msg-sender {
+  color: #7dd3fc;
+}
+
+.desktop-chat-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.btn-chat-quick {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(244, 196, 48, 0.26);
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn-chat-quick:hover {
+  background: rgba(244, 196, 48, 0.2);
+  border-color: rgba(244, 196, 48, 0.65);
+}
+
+.desktop-chat-form {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.desktop-chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(244, 196, 48, 0.32);
+  background: rgba(0, 0, 0, 0.48);
+  color: #ffffff;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.desktop-chat-input:focus {
+  border-color: #eab308;
+}
+
+.btn-chat-send {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(244, 196, 48, 0.55);
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
 }
 
 .desktop-scoreboard-header h3 {
   font-family: Georgia, serif;
   color: var(--gold-light);
-  font-size: 17px;
-  margin-top: 4px;
+  font-size: 14.5px;
+  margin-top: 0;
   letter-spacing: 0.3px;
 }
 
@@ -5419,14 +5569,14 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 /* ── MESA DE MADERA MACIZA REDONDA EN PERSPECTIVA 3D (1v1 PC) ─────────── */
 .desktop-view .mode-1v1 .felt-center.wood-table-felt-inset,
 .desktop-board-layout .mode-1v1 .felt-center.wood-table-felt-inset {
-  width: clamp(540px, 55vw, 770px) !important;
-  height: clamp(295px, 44dvh, 420px) !important;
+  width: clamp(470px, 48vw, 650px) !important;
+  height: clamp(260px, 38dvh, 360px) !important;
   min-height: 0 !important;
   max-width: none !important;
   max-height: none !important;
   flex: 0 0 auto !important;
   border-radius: 50% !important;
-  padding: 18px 34px !important;
+  padding: 14px 30px !important;
   margin: 0 auto !important;
   position: relative !important;
   display: flex !important;
@@ -5448,7 +5598,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   border: 13px solid #966b30 !important;
   box-shadow:
     0 11px 0 #5b3e17,
-    0 28px 65px rgba(0, 0, 0, 0.94),
+    0 24px 55px rgba(0, 0, 0, 0.92),
     inset 0 0 0 2px #3b2009,
     inset 0 8px 22px rgba(255, 212, 148, 0.16),
     inset 0 -16px 32px rgba(0, 0, 0, 0.78) !important;
@@ -5462,21 +5612,65 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   display: none !important;
 }
 
-/* Pedestal torneado debajo de la mesa redonda */
+/* Contenedor que ubica el palo detrás de la tapa de la mesa sin pisar el borde */
+.round-table-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.desktop-board-layout .mode-1v1 .round-table-stage {
+  flex: 0 0 auto;
+}
+
+/* Palo central torneado y pie apoyado en el piso de madera (sin flotar) */
 .desktop-board-layout .mode-1v1 .round-table-pedestal {
-  position: absolute;
-  bottom: -86px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: clamp(110px, 12vw, 152px);
-  height: 76px;
-  background: linear-gradient(90deg, #160903 0%, #4b2814 32%, #6d3d20 50%, #3d1e0d 78%, #120602 100%);
-  border-radius: 0 0 46px 46px;
-  box-shadow:
-    inset 0 12px 16px rgba(0, 0, 0, 0.78),
-    0 14px 28px rgba(0, 0, 0, 0.85);
+  position: relative;
+  margin-top: -20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   pointer-events: none;
-  z-index: -1;
+  z-index: 4;
+}
+
+.desktop-board-layout .mode-1v1 .pedestal-collar {
+  width: clamp(128px, 12vw, 168px);
+  height: 24px;
+  background: linear-gradient(90deg, #1b0a04 0%, #5c3018 30%, #864924 50%, #4b2511 76%, #140702 100%);
+  border-radius: 0 0 28px 28px;
+  border-bottom: 2px solid #966b30;
+  box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.78);
+}
+
+.desktop-board-layout .mode-1v1 .pedestal-shaft {
+  width: clamp(70px, 6.2vw, 88px);
+  height: clamp(88px, 12.5dvh, 130px);
+  margin-top: -3px;
+  background: linear-gradient(90deg, #170803 0%, #4a2310 26%, #7d4321 48%, #3c1b0c 78%, #100501 100%);
+  border-left: 1px solid rgba(255, 200, 140, 0.14);
+  border-right: 1px solid rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 12px 20px rgba(0, 0, 0, 0.72),
+    0 8px 20px rgba(0, 0, 0, 0.82);
+}
+
+.desktop-board-layout .mode-1v1 .pedestal-base {
+  width: clamp(200px, 20vw, 268px);
+  height: 44px;
+  margin-top: -16px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 48% 36%, #7c4523 0%, #4a2410 58%, #220e05 100%);
+  border: 4px solid #7a5220;
+  box-shadow:
+    0 7px 0 #361b0b,
+    0 18px 34px rgba(0, 0, 0, 0.96);
 }
 
 .desktop-view .mode-1v1 .table-center-layout,
@@ -5626,9 +5820,9 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   to { opacity: 1; transform: translateY(-50%) scaleY(1); }
 }
 
-/* ── ÁREA INFERIOR DEL JUGADOR SUPERPUESTA AL BORDE DE MADERA (1v1 PC) ── */
+/* ── ÁREA INFERIOR DEL JUGADOR (DEJA VISIBLE EL PALO DE LA MESA EN 1v1 PC) ── */
 .desktop-board-layout .mode-1v1 .player-area {
-  margin-top: -54px !important;
+  margin-top: -12px !important;
   padding-bottom: 6px !important;
   display: flex !important;
   flex-direction: column !important;
@@ -5701,11 +5895,11 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   box-shadow: 0 6px 18px rgba(159, 18, 57, 0.65) !important;
 }
 
-/* Avatar Pin del jugador en la curva inferior izquierda de la mesa */
+/* Avatar Pin del jugador en el costado inferior izquierdo sin tapar carta [1] */
 .desktop-board-layout .mode-1v1 .player-badge-container {
   position: absolute !important;
-  left: calc(50% - clamp(285px, 26vw, 355px)) !important;
-  top: -24px !important;
+  left: calc(50% - clamp(268px, 24vw, 330px)) !important;
+  top: 10px !important;
   bottom: auto !important;
   margin: 0 !important;
   z-index: 25 !important;
@@ -5800,5 +5994,116 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .desktop-board-layout .empty-card-placeholder .placeholder-avatar {
   font-size: 26px !important;
+}
+
+/* ========================================================
+   VISTA MÓVIL 2D: SALÓN PULPERÍA + MESA REDONDA DE MADERA (SIN 3D)
+   ======================================================== */
+.game-layout-wrapper:not(.desktop-board-layout) .game-table-container.wooden-table {
+  background-color: #100703 !important;
+  background-size: cover !important;
+  background-position: center 35% !important;
+  background-repeat: no-repeat !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .game-table-container.wooden-table::before {
+  inset: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0.14) 28%, rgba(6, 3, 1, 0.72) 100%) !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .felt-center.wood-table-felt-inset {
+  width: 94% !important;
+  max-width: 348px !important;
+  flex: 1 1 auto !important;
+  min-height: 220px !important;
+  max-height: 300px !important;
+  border-radius: 50% !important;
+  padding: 12px 18px !important;
+  margin: 2px auto 0 !important;
+  position: relative !important;
+  z-index: 8 !important;
+  background:
+    radial-gradient(ellipse at 34% 26%, rgba(156, 86, 44, 0.3) 0%, transparent 56%),
+    radial-gradient(ellipse at 50% 45%, #4a2311 0%, #32160a 52%, #1d0b04 100%) !important;
+  border: 9px solid #966b30 !important;
+  box-shadow:
+    0 6px 0 #5b3e17,
+    0 16px 32px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 1.5px #3b2009,
+    inset 0 6px 14px rgba(255, 212, 148, 0.14) !important;
+}
+
+/* Palo de mesa plano 2D en móvil detrás de la mesa */
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .round-table-pedestal {
+  position: relative;
+  margin-top: -12px;
+  margin-bottom: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .pedestal-collar {
+  width: 82px;
+  height: 16px;
+  background: #5c3018;
+  border-radius: 0 0 16px 16px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .pedestal-shaft {
+  width: 44px;
+  height: 46px;
+  background: linear-gradient(90deg, #1b0a04 0%, #6b381b 50%, #1a0903 100%);
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .pedestal-base {
+  width: 150px;
+  height: 24px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #4a2410;
+  border: 2.5px solid #7a5220;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.9);
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .player-hands-holder {
+  margin-bottom: 6px !important;
+}
+
+/* Sin perspectiva 3D en móvil (el 3D queda solo en PC) */
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .table-center-layout {
+  transform: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .trick-column {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 0 !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .trick-label {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .player-mat-tray {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-player:not(.deck-center-stage) {
+  bottom: 14% !important;
+  right: 7% !important;
+  left: auto !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-opponent:not(.deck-center-stage) {
+  top: 14% !important;
+  right: 7% !important;
+  left: auto !important;
 }
 
