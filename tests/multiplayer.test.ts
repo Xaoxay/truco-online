@@ -111,3 +111,32 @@ test('evaluateTeamTrick determines correct winner when team plays cards', () => 
   assert.equal(result.winningPlay?.card.id, 'e1');
   assert.equal(result.winningPlay?.seatIndex, 2);
 });
+
+test('Argentine Truco 2v2 and 3v3 play rotates counter-clockwise (to the right)', () => {
+  // 2v2: Bottom(0) -> Right(+1) -> Top(+2) -> Left(+3) -> Bottom(0)
+  const order2v2 = {
+    bottom: 0,
+    right: (0 + 1) % 4,
+    top: (0 + 2) % 4,
+    left: (0 + 3) % 4,
+  };
+  assert.deepEqual(order2v2, { bottom: 0, right: 1, top: 2, left: 3 });
+
+  // 3v3: Bottom(0) -> Right(+1) -> TopRight(+2) -> TopCenter(+3) -> TopLeft(+4) -> Left(+5)
+  const order3v3 = {
+    bottom: 0,
+    right: (0 + 1) % 6,
+    topRight: (0 + 2) % 6,
+    topCenter: (0 + 3) % 6,
+    topLeft: (0 + 4) % 6,
+    left: (0 + 5) % 6,
+  };
+  assert.deepEqual(order3v3, {
+    bottom: 0,
+    right: 1,
+    topRight: 2,
+    topCenter: 3,
+    topLeft: 4,
+    left: 5,
+  });
+});

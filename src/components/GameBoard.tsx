@@ -234,6 +234,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   // - El Pie (el segundo) NO puede cantar antes de que la Mano actúe (ni tirado carta ni cantado).
   // - Si la Mano tira carta sin cantar envido, el rival (pie) SÍ puede cantar Envido en su turno antes de tirar.
   // - Si el rival canta Truco en 1ª baza, rige "El envido está primero": se puede cantar Envido ante el Truco.
+  const myTeam: 0 | 1 = isMulti ? (defaultMultiSeats[mySeatIdx]?.team ?? 0) : 0;
+  const rivalSeatIdx = isMulti ? Math.max(0, defaultMultiSeats.findIndex(s => s.team !== myTeam)) : 1;
+  const tantoWord = (pts: number) => (pts === 1 ? 'tanto' : 'tantos');
   const isPlayerMano = isMulti ? manoSeat === mySeatIdx : mano === 'player';
   const opponentPlayedTrick0Card = isMulti
     ? currentTrickPlays.length > 0
@@ -682,6 +685,17 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           setOppHandCards(initialOppHandRef.current);
           setOppCardsCount(initialOppHandRef.current.length);
         }
+        if (isMulti) {
+          if (multiInitialHandsRef.current.length === defaultMultiSeats.length && multiHandsRef.current.every(h => h.length === 0)) {
+            setMultiHands(multiInitialHandsRef.current.map(h => [...h]));
+          }
+          setCurrentTurnSeat(manoSeatRef.current);
+          const mSeat = defaultMultiSeats[manoSeatRef.current];
+          if (mSeat?.isBot && (!network || network.isHost)) {
+            later(() => runMultiBotTurn(manoSeatRef.current, multiHandsRef.current, currentTrickRef.current, currentTrickPlaysRef.current), 600);
+          }
+          return;
+        }
         setTurn(manoRef.current);
         if (config.mode === 'bot' && manoRef.current === 'opponent') {
           later(() => runBotTurn(), 600);
@@ -690,6 +704,31 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }, 5000);
     return () => clearTimeout(safetyTimer);
   }, [dealPhase]);
+
+  // Watchdog 3: Auto-destrabe si un bot queda frenado en 2v2 o 3v3 > 3.2s
+  useEffect(() => {
+    if (!isMulti || matchOverRef.current || roundEndedRef.current || dealPhase !== 'idle' || pendingCall !== null) return;
+    if (currentTurnSeat < 0 || !defaultMultiSeats[currentTurnSeat]?.isBot) return;
+    if (config.mode === 'online' && network && !network.isHost) return;
+
+    const multiWatchdog = setTimeout(() => {
+      if (
+        currentTurnSeatRef.current === currentTurnSeat &&
+        pendingCallRef.current === null &&
+        dealPhaseRef.current === 'idle' &&
+        !roundEndedRef.current &&
+        !matchOverRef.current
+      ) {
+        runMultiBotTurn(
+          currentTurnSeat,
+          multiHandsRef.current,
+          currentTrickRef.current,
+          currentTrickPlaysRef.current
+        );
+      }
+    }, 3200);
+    return () => clearTimeout(multiWatchdog);
+  }, [isMulti, currentTurnSeat, pendingCall, dealPhase, currentTrickPlays]);
 
   /** Destrabe de emergencia manual en pantalla */
   const handleEmergencyDestrabe = () => {
@@ -704,8 +743,25 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     roundEndedRef.current = false;
 
     if (isMulti) {
-      showToast('⚡ Mesa destrabada');
-      setCurrentTurnSeat(mySeatIdx);
+      const seatCount = defaultMultiSeats.length;
+      const plays = currentTrickPlaysRef.current;
+      if (plays.length >= seatCount) {
+        showToast('⚡ Destrabado: resolviendo baza...');
+        resolveMultiTrick(plays, currentTrickRef.current, multiHandsRef.current);
+        return;
+      }
+      const nextSeat =
+        plays.length === 0
+          ? manoSeatRef.current
+          : (plays[plays.length - 1].seatIndex + 1) % seatCount;
+      setCurrentTurnSeat(nextSeat);
+      const nextSeatInfo = defaultMultiSeats[nextSeat];
+      if (nextSeatInfo?.isBot && (!network || network.isHost)) {
+        showToast(`⚡ Destrabado: jugando turno de ${nextSeatInfo.name}...`);
+        later(() => runMultiBotTurn(nextSeat, multiHandsRef.current, currentTrickRef.current, plays), 200);
+      } else {
+        showToast(`⚡ Destrabado: turno de ${nextSeatInfo?.name || 'Vos'}`);
+      }
       return;
     }
 
@@ -997,6 +1053,57 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
 
     const seatInfo = defaultMultiSeats[seatIdx];
+    const isRivalBot = seatInfo.team !== myTeam;
+    if (isRivalBot && (!network || network.isHost)) {
+      const { p: scoreP, o: scoreO } = scoreRef.current;
+      const botRoundView: RoundState = {
+        playerHand: playerHandRef.current,
+        opponentHand: botHand,
+        tricks: [],
+        currentTrick: trickIdx,
+        mano: defaultMultiSeats[manoSeatRef.current]?.team === myTeam ? 'player' : 'opponent',
+        trucoLevel: trucoLevelRef.current,
+        trucoCaller: trucoCallerRef.current,
+        envidoPlayed: envidoPlayedRef.current,
+        firstCardPlayed: firstCardPlayedRef.current,
+      };
+      const canBotCallEnvidoHere =
+        !envidoPlayedRef.current &&
+        trickIdx === 0 &&
+        botHand.length === 3 &&
+        (firstCardPlayedRef.current || seatIdx !== manoSeatRef.current);
+
+      if (canBotCallEnvidoHere && botShouldCallEnvido(botHand, botRoundView, scoreO, scoreP)) {
+        soundCall();
+        setEnvidoChain(['envido']);
+        setPendingCall({ type: 'envido', caller: 'opponent' });
+        const envTxt = botPhrase('envido');
+        triggerSeatSpeech(seatIdx, envTxt, 'envido');
+        appendChat(seatInfo.name, envTxt, false, 'canto');
+        triggerCenterBanner('¡ENVIDO!', undefined, 'call-strip', 1350);
+        if (config.mode === 'online' && network?.isHost) {
+          network.sendMessage({ type: 'CALL_MULTI', seatIndex: seatIdx, team: seatInfo.team, call: 'envido' });
+        }
+        return;
+      }
+
+      if (canCallTruco(botRoundView, 'opponent') && botShouldCallTruco(botHand, botRoundView, scoreO, scoreP)) {
+        const nextLevel = nextTrucoLevel(trucoLevelRef.current);
+        if (nextLevel && nextLevel !== 'none') {
+          soundTruco();
+          setPendingCall({ type: nextLevel, caller: 'opponent' });
+          const nextPhrase = botPhrase(nextLevel as any);
+          triggerSeatSpeech(seatIdx, nextPhrase, 'canto');
+          appendChat(seatInfo.name, nextPhrase, false, 'canto');
+          triggerCenterBanner(nextPhrase.toUpperCase(), undefined, 'call-strip', 1350);
+          if (config.mode === 'online' && network?.isHost) {
+            network.sendMessage({ type: 'CALL_MULTI', seatIndex: seatIdx, team: seatInfo.team, call: nextLevel });
+          }
+          return;
+        }
+      }
+    }
+
     const cardIndex = chooseMultiBotCard(
       botHand,
       seatIdx,
@@ -1099,12 +1206,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       soundWinRound();
       triggerPlayerSpeech(`🏆 ¡Mano nuestra! (+${pts} pts)`, 'win', 3200);
       triggerCenterBanner(`🏆 ¡Nosotros ganamos la mano! (+${pts} pts)`, '', 'win', 3500);
-      showToast(`¡Nosotros nos llevamos la mano! (+${pts} tantos)`);
+      showToast(`¡Nosotros nos llevamos la mano! (+${pts} ${tantoWord(pts)})`);
     } else {
       soundLoseRound();
       triggerOppSpeech(`🏆 ¡Mano nuestra! (+${pts} pts)`, 'win', 3200);
       triggerCenterBanner(`🏆 ¡Ellos ganaron la mano! (+${pts} pts)`, '', 'win', 3500);
-      showToast(`Ellos se llevan la mano (+${pts} tantos)`);
+      showToast(`Ellos se llevan la mano (+${pts} ${tantoWord(pts)})`);
     }
 
     if (addScore(winner, pts)) return;
@@ -1480,20 +1587,16 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         const bubbleType = isEnvidoType(msg.call as any) ? 'envido' : 'canto';
         triggerSeatSpeech(msg.seatIndex, callText, bubbleType);
 
-        const myTeam = defaultMultiSeats[mySeatIdx]?.team ?? 0;
-        if (msg.team !== myTeam) {
-          setPendingCall({
-            type: msg.call as any,
-            caller: 'opponent',
-          });
+        const myTeamLocal = defaultMultiSeats[mySeatIdx]?.team ?? 0;
+        setPendingCall({
+          type: msg.call as any,
+          caller: msg.team === myTeamLocal ? 'player' : 'opponent',
+        });
 
-          if (network?.isHost) {
-            const oppSeats = defaultMultiSeats.filter(s => s.team === myTeam);
-            // Si el anfitrión y sus compañeros que deben responder son bots (o si le cantaron a un equipo de bots)
-            const targetSeats = defaultMultiSeats.filter(s => s.team !== msg.team);
-            if (targetSeats.every(s => s.isBot)) {
-              later(() => botRespondToCall(msg.call), 1000);
-            }
+        if (msg.team !== myTeamLocal && network?.isHost) {
+          const targetSeats = defaultMultiSeats.filter(s => s.team !== msg.team);
+          if (targetSeats.every(s => s.isBot)) {
+            later(() => botRespondToCall(msg.call), 1000);
           }
         }
         break;
@@ -1782,12 +1885,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       soundWinRound();
       triggerPlayerSpeech(`🏆 ¡Ganamos la mano! (+${pts} pts)`, 'win', 3200);
       triggerCenterBanner(`🏆 ¡Ganó ${winLabel} la mano! (+${pts} pts)`, '', 'win', 3500);
-      showToast(`¡Ganaste la mano! (+${pts} tantos)`);
+      showToast(`¡Ganaste la mano! (+${pts} ${tantoWord(pts)})`);
     } else {
       soundLoseRound();
       triggerOppSpeech(`🏆 ¡Mano para mí! (+${pts} pts)`, 'win', 3200);
       triggerCenterBanner(`🏆 ¡Ganó ${winLabel} la mano! (+${pts} pts)`, '', 'win', 3500);
-      showToast(`${config.opponentName} se lleva la mano (+${pts} tantos)`);
+      showToast(`${config.opponentName} se lleva la mano (+${pts} ${tantoWord(pts)})`);
     }
 
     if (addScore(roundWinner, pts)) return;
@@ -1818,12 +1921,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       soundWinRound();
       triggerPlayerSpeech(`🏆 ¡Nos llevamos los puntos! (+${pts} pts)`, 'win', 3200);
       triggerCenterBanner(stripTitle, stripSub, stripType, reason ? 2200 : 3500);
-      showToast(`¡Ganaste los puntos de la mano! (+${pts} tantos)`);
+      showToast(`¡${winnerLabel} ganaron los puntos de la mano! (+${pts} ${tantoWord(pts)})`);
     } else {
       soundLoseRound();
       triggerOppSpeech(`🏆 ¡Me llevo los puntos! (+${pts} pts)`, 'win', 3200);
       triggerCenterBanner(stripTitle, stripSub, stripType, reason ? 2200 : 3500);
-      showToast(`${config.opponentName} sumó ${pts} tantos`);
+      showToast(`${winnerLabel} sumó ${pts} ${tantoWord(pts)}`);
     }
 
     if (addScore(winner, pts)) return;
@@ -2022,12 +2125,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     const { p: scoreP, o: scoreO } = scoreRef.current;
 
     const getMultiTeamBestEnvidoHand = (team: 0 | 1): CardType[] => {
-      const hands = multiInitialHandsRef.current.filter((_, idx) => idx % 2 === team && _.length > 0);
+      const hands = multiInitialHandsRef.current.filter((_, idx) => defaultMultiSeats[idx]?.team === team && _.length > 0);
       if (hands.length === 0) return [];
       return hands.reduce((best, h) => (calculateEnvido(h) > calculateEnvido(best) ? h : best), hands[0]);
     };
     const getMultiTeamBestHand = (team: 0 | 1): CardType[] => {
-      const hands = multiHandsRef.current.filter((_, idx) => idx % 2 === team && _.length > 0);
+      const hands = multiHandsRef.current.filter((_, idx) => defaultMultiSeats[idx]?.team === team && _.length > 0);
       if (hands.length === 0) return [];
       const maxPower = (h: CardType[]) => Math.max(...h.map(c => c.power));
       return hands.reduce((best, h) => (maxPower(h) > maxPower(best) ? h : best), hands[0]);
@@ -2045,7 +2148,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           setEnvidoChain(updatedChain);
           const raiseTxt = formatCallText(resp);
           triggerOppSpeech(raiseTxt, 'envido');
-          if (isMulti) triggerSeatSpeech(1, raiseTxt, 'envido');
+          if (isMulti) triggerSeatSpeech(rivalSeatIdx, raiseTxt, 'envido');
           triggerCenterBanner(raiseTxt.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
           setPendingCall({ type: resp, caller: 'opponent' });
           return;
@@ -2053,9 +2156,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       }
       const finalResp: 'quiero' | 'no_quiero' = resp === 'no_quiero' ? 'no_quiero' : 'quiero';
       const respTxt = botPhrase(finalResp);
-      triggerOppSpeech(respTxt, finalResp === 'quiero' ? 'envido' : 'canto');
-      if (isMulti) triggerSeatSpeech(1, respTxt, finalResp === 'quiero' ? 'envido' : 'canto');
-      handleCallResponse('opponent', finalResp, callType);
+      handleCallResponse('opponent', finalResp, callType, respTxt);
     } else {
       const botTrucoHand = isMulti ? getMultiTeamBestHand(1) : oppHandCardsRef.current;
       const resp = botRespondTruco(botTrucoHand, callType as TrucoLevel, {
@@ -2071,16 +2172,16 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       }, scoreO, scoreP);
 
       const respTxt = botPhrase(resp);
-      triggerOppSpeech(respTxt, 'canto');
-      if (isMulti) triggerSeatSpeech(1, respTxt, 'canto');
       if (resp === 'retruco' || resp === 'vale4') {
         // Subir = aceptar el canto del jugador
+        triggerOppSpeech(respTxt, 'canto');
+        if (isMulti) triggerSeatSpeech(rivalSeatIdx, respTxt, 'canto');
         setTrucoLevel(callType as TrucoLevel);
         setTrucoCaller('player');
         triggerCenterBanner(respTxt.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
         setPendingCall({ type: resp, caller: 'opponent' });
       } else {
-        handleCallResponse('opponent', resp, callType);
+        handleCallResponse('opponent', resp, callType, respTxt);
       }
     }
   };
@@ -2180,7 +2281,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           'win',
           3500
         );
-        showToast(`¡Envido: ${pLabel} ${pEnvido} vs ${oLabel} ${oEnvido}! Ganó ${pLabel} (+${pts} tantos)`);
+        showToast(`¡Envido: ${pLabel} ${pEnvido} vs ${oLabel} ${oEnvido}! Ganó ${pLabel} (+${pts} ${tantoWord(pts)})`);
       } else {
         soundLoseRound();
         triggerOppSpeech(`🏆 ¡Ganamos con ${oEnvido}!`, 'win', 3500);
@@ -2190,7 +2291,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           'win',
           3500
         );
-        showToast(`Envido: ${pLabel} ${pEnvido} vs ${oLabel} ${oEnvido} — Ganó ${oLabel} (+${pts} tantos)`);
+        showToast(`Envido: ${pLabel} ${pEnvido} vs ${oLabel} ${oEnvido} — Ganó ${oLabel} (+${pts} ${tantoWord(pts)})`);
       }
     }, 2400);
 
@@ -2199,8 +2300,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   const resolveEnvidoQuiero = (callType: string) => {
     if (isMulti) {
-      const team0Hands = multiInitialHandsRef.current.filter((_, idx) => idx % 2 === 0);
-      const team1Hands = multiInitialHandsRef.current.filter((_, idx) => idx % 2 === 1);
+      const team0Hands = multiInitialHandsRef.current.filter((_, idx) => defaultMultiSeats[idx]?.team === 0);
+      const team1Hands = multiInitialHandsRef.current.filter((_, idx) => defaultMultiSeats[idx]?.team === 1);
       const team0Pts = team0Hands.length > 0 ? Math.max(...team0Hands.map(calculateEnvido)) : myEnvidoNow();
       const team1Pts = team1Hands.length > 0
         ? Math.max(...team1Hands.map(calculateEnvido))
@@ -2227,10 +2328,15 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   };
 
   // ─── Resolve Call Response (Quiero / No Quiero) ───────────────────
-  const handleCallResponse = (responder: PlayerId, resp: 'quiero' | 'no_quiero', callType: string) => {
+  const handleCallResponse = (
+    responder: PlayerId,
+    resp: 'quiero' | 'no_quiero',
+    callType: string,
+    customSpeech?: string
+  ) => {
     if (matchOverRef.current || roundEndedRef.current) return;
     const caller: PlayerId = otherPlayer(responder);
-    const respText = resp === 'quiero' ? '¡QUIERO!' : '¡NO QUIERO!';
+    const respText = customSpeech || (resp === 'quiero' ? '¡QUIERO!' : '¡NO QUIERO!');
     const respType = isEnvidoType(callType) ? 'envido' : 'canto';
 
     if (responder === 'player') {
@@ -2238,7 +2344,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       if (isMulti) triggerSeatSpeech(mySeatIdx, respText, respType);
     } else {
       triggerOppSpeech(respText, respType);
-      if (isMulti) triggerSeatSpeech(1, respText, respType);
+      if (isMulti) triggerSeatSpeech(rivalSeatIdx, respText, respType);
     }
 
     if (config.mode === 'online' && network) {
@@ -2354,10 +2460,13 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       }
     } else {
       triggerOppSpeech('¡Me voy al mazo!', 'canto');
-      if (isMulti) triggerSeatSpeech(1, '¡Me voy al mazo!', 'canto');
+      if (isMulti) triggerSeatSpeech(rivalSeatIdx, '¡Me voy al mazo!', 'canto');
       showToast(`${config.opponentName} se fue al mazo`);
     }
-    awardTrucoTo(otherPlayer(who), 'mazo');
+    const mazoWinner: PlayerId = isMulti
+      ? (who === 'player' ? (myTeam === 0 ? 'opponent' : 'player') : (myTeam === 0 ? 'player' : 'opponent'))
+      : otherPlayer(who);
+    awardTrucoTo(mazoWinner, 'mazo');
   };
 
   const handleSendSena = (gesture: string) => {
@@ -2381,10 +2490,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
 
     if (isMulti) {
-      setTimeout(() => {
-        setOppGesture('😉');
-        setTimeout(() => setOppGesture(null), 2200);
-      }, 900);
+      const partnerSeat = defaultMultiSeats.findIndex((s, idx) => s.team === myTeam && idx !== mySeatIdx);
+      if (partnerSeat >= 0) {
+        setTimeout(() => {
+          triggerSeatSpeech(partnerSeat, `${gesture} 👍`, 'canto', 2000);
+        }, 700);
+      }
       return;
     }
   };
@@ -2698,7 +2809,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
           {!isDesktop && (
             <div className="round-info-pill">
-              Mano {currentTrick + 1} • {matchType.toUpperCase()} • A {config.goal} pts {trucoLevel !== 'none' && `• ${trucoLevel.toUpperCase()}`}
+              Baza {currentTrick + 1}/3 • {matchType.toUpperCase()} • {config.goal} pts {trucoLevel !== 'none' && `• ${trucoLevel.toUpperCase()}`}
             </div>
           )}
 
@@ -2784,24 +2895,24 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               </div>
             )}
 
-            {/* Top Row: Partner (in 2v2) or Partners/Rivals (in 3v3) */}
+            {/* Top Row: Partner (in 2v2) or Counter-Clockwise TopRight(+2) / TopCenter(+3) / TopLeft(+4) (in 3v3) */}
             <div className="table-row-top">
               {matchType === '2v2' ? (
                 renderSeatStation((mySeatIdx + 2) % 4, 'top')
               ) : (
                 <>
-                  {renderSeatStation((mySeatIdx + 2) % 6, 'top')}
-                  {renderSeatStation((mySeatIdx + 3) % 6, 'top')}
                   {renderSeatStation((mySeatIdx + 4) % 6, 'top')}
+                  {renderSeatStation((mySeatIdx + 3) % 6, 'top')}
+                  {renderSeatStation((mySeatIdx + 2) % 6, 'top')}
                 </>
               )}
             </div>
 
-            {/* Middle Row: Left Rival, Center Cards, Right Rival */}
+            {/* Middle Row (Sentido Antihorario Argentino: Bottom(0) -> Right(+1) -> Top -> Left) */}
             <div className="table-row-middle">
-              {renderSeatStation((mySeatIdx + 1) % (matchType === '2v2' ? 4 : 6), 'left')}
+              {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'left')}
 
-              {/* Cards played in this trick - Lugares Fijos para Cada Jugador */}
+              {/* Cards played in this trick - Lugares Fijos Alineados con Cada Asiento */}
               <div className="table-center-felt-cards">
                 <div className="turn-flow-ring" aria-hidden="true" />
 
@@ -2819,9 +2930,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   {matchType === '2v2' ? (
                     <>
                       <div className="fixed-grid-row">
-                        {renderFixedTrickSlot((mySeatIdx + 1) % 4)}
-                        {renderFixedTrickSlot((mySeatIdx + 2) % 4)}
                         {renderFixedTrickSlot((mySeatIdx + 3) % 4)}
+                        {renderFixedTrickSlot((mySeatIdx + 2) % 4)}
+                        {renderFixedTrickSlot((mySeatIdx + 1) % 4)}
                       </div>
                       <div className="fixed-grid-row">
                         {renderFixedTrickSlot(mySeatIdx)}
@@ -2830,21 +2941,21 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   ) : (
                     <>
                       <div className="fixed-grid-row">
-                        {renderFixedTrickSlot((mySeatIdx + 2) % 6)}
-                        {renderFixedTrickSlot((mySeatIdx + 3) % 6)}
                         {renderFixedTrickSlot((mySeatIdx + 4) % 6)}
+                        {renderFixedTrickSlot((mySeatIdx + 3) % 6)}
+                        {renderFixedTrickSlot((mySeatIdx + 2) % 6)}
                       </div>
                       <div className="fixed-grid-row">
-                        {renderFixedTrickSlot((mySeatIdx + 1) % 6)}
-                        {renderFixedTrickSlot(mySeatIdx)}
                         {renderFixedTrickSlot((mySeatIdx + 5) % 6)}
+                        {renderFixedTrickSlot(mySeatIdx)}
+                        {renderFixedTrickSlot((mySeatIdx + 1) % 6)}
                       </div>
                     </>
                   )}
                 </div>
               </div>
 
-              {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'right')}
+              {renderSeatStation((mySeatIdx + 1) % (matchType === '2v2' ? 4 : 6), 'right')}
             </div>
           </div>
         ) : (

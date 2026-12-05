@@ -3665,6 +3665,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .seat-meta-row {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 5px;
   margin-top: 2px;
 }
@@ -3694,8 +3695,10 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   font-weight: 800;
   background: #22c55e;
   color: #000;
-  padding: 1px 4px;
+  padding: 1px 5px;
   border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
   animation: pulse 1s infinite alternate;
 }
 
@@ -3973,65 +3976,68 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   filter: drop-shadow(0 0 25px rgba(244, 196, 48, 0.45));
 }
 
-/* Posición tradicional: a la derecha del que mezcló, o sea a la izquierda del que empieza */
-/* En 3v3 (6 jugadores: 0=Vos, 1=Don Florencio, 2=El Chajá, 3=El Zorro, 4=Martín Fierro, 5=Don Segundo) */
+/* Posición tradicional (Sentido Antihorario / hacia la derecha): a la derecha del que mezcló */
+/* En 3v3 (6 jugadores: 0=Vos, 1=Derecha, 2=Arriba-Der, 3=Arriba-Centro, 4=Arriba-Izq, 5=Izquierda) */
 .table-felt-deck-carrier.deck-dock-mano-0 {
+  bottom: 14px;
+  left: 28px;
+  transform: scale(0.9);
+}
+
+.table-felt-deck-carrier.deck-dock-mano-1 {
   bottom: 14px;
   right: 28px;
   transform: scale(0.9);
 }
 
-.table-felt-deck-carrier.deck-dock-mano-1 {
-  bottom: 18px;
-  left: 28px;
-  transform: scale(0.9);
-}
-
 .table-felt-deck-carrier.deck-dock-mano-2 {
   top: 22%;
-  left: 22px;
+  right: 22px;
   transform: scale(0.9);
 }
 
 .table-felt-deck-carrier.deck-dock-mano-3 {
   top: 10px;
-  left: 36%;
+  right: 36%;
   transform: scale(0.9);
 }
 
 .table-felt-deck-carrier.deck-dock-mano-4 {
   top: 10px;
-  right: 36%;
+  left: 36%;
   transform: scale(0.9);
 }
 
 .table-felt-deck-carrier.deck-dock-mano-5 {
   top: 22%;
-  right: 22px;
+  left: 22px;
   transform: scale(0.9);
 }
 
-/* En 2v2 (4 jugadores: 0=Vos, 1=Don Florencio, 2=El Chajá arriba, 3=El Zorro derecha) */
+/* En 2v2 (4 jugadores: 0=Vos, 1=Derecha, 2=Arriba, 3=Izquierda) */
 .table-felt-multi.match-2v2 .table-felt-deck-carrier.deck-dock-mano-2 {
   top: 12px;
-  left: 32%;
+  right: 32%;
 }
 
 .table-felt-multi.match-2v2 .table-felt-deck-carrier.deck-dock-mano-3 {
   top: 22%;
-  right: 22px;
+  left: 22px;
+  right: auto;
 }
 
-/* En 1v1 */
+/* En 1v1: el que empieza (Mano) siempre tiene el mazo a su izquierda */
 .table-felt-deck-carrier.deck-dock-mano-1v1-player {
   bottom: 12px;
-  right: 24px;
+  left: 24px;
+  right: auto;
   transform: scale(0.9);
 }
 
 .table-felt-deck-carrier.deck-dock-mano-1v1-opponent {
   top: 12px;
-  left: 24px;
+  right: 24px;
+  left: auto;
   transform: scale(0.9);
 }
 
@@ -4096,7 +4102,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   100% { transform: translate(0, -220px) scale(0.85) rotate(-8deg); opacity: 0.15; }
 }
 
-/* Naipes volando en Multi (2v2 y 3v3) */
+/* Naipes volando en Multi (2v2 y 3v3) en Sentido Antihorario (hacia la derecha) */
 /* Asiento 0: Vos (abajo) */
 .flying-deal-card.deal-to-seat-0 {
   animation: dealFlySeat0 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
@@ -4106,24 +4112,24 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   100% { transform: translate(0, 210px) scale(1.1) rotate(5deg); opacity: 0.1; }
 }
 
-/* Asiento 1: Rival 1 (izquierda) */
+/* Asiento 1: Rival 1 (DERECHA) */
 .flying-deal-card.deal-to-seat-1 {
-  animation: dealFlySeat1 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: dealFlySeatRight 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
-@keyframes dealFlySeat1 {
+@keyframes dealFlySeatLeft {
   0% { transform: translate(0, 0) scale(0.9) rotate(0deg); opacity: 1; }
   100% { transform: translate(-230px, 0px) scale(0.7) rotate(-22deg); opacity: 0.1; }
 }
 
 /* Asiento 2:
    En 2v2: Arriba al centro
-   En 3v3: Arriba a la izquierda
+   En 3v3: Arriba a la DERECHA
 */
 .flying-deal-card.match-2v2.deal-to-seat-2 {
   animation: dealFlySeatTopCenter 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 .flying-deal-card.match-3v3.deal-to-seat-2 {
-  animation: dealFlySeatTopLeft 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: dealFlySeatTopRight 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 
 @keyframes dealFlySeatTopLeft {
@@ -4136,28 +4142,28 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 /* Asiento 3:
-   En 2v2: Derecha medio
+   En 2v2: IZQUIERDA medio
    En 3v3: Arriba al centro
 */
 .flying-deal-card.match-2v2.deal-to-seat-3 {
-  animation: dealFlySeatRight 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: dealFlySeatLeft 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 .flying-deal-card.match-3v3.deal-to-seat-3 {
   animation: dealFlySeatTopCenter 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 
-/* Asiento 4 (solo 3v3): Arriba a la derecha */
+/* Asiento 4 (solo 3v3): Arriba a la IZQUIERDA */
 .flying-deal-card.deal-to-seat-4 {
-  animation: dealFlySeatTopRight 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: dealFlySeatTopLeft 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 @keyframes dealFlySeatTopRight {
   0% { transform: translate(0, 0) scale(0.9) rotate(0deg); opacity: 1; }
   100% { transform: translate(170px, -170px) scale(0.65) rotate(14deg); opacity: 0.1; }
 }
 
-/* Asiento 5 (solo 3v3): Derecha medio */
+/* Asiento 5 (solo 3v3): IZQUIERDA medio */
 .flying-deal-card.deal-to-seat-5 {
-  animation: dealFlySeatRight 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: dealFlySeatLeft 0.28s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 @keyframes dealFlySeatRight {
   0% { transform: translate(0, 0) scale(0.9) rotate(0deg); opacity: 1; }
@@ -4177,7 +4183,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
     0% { transform: translate(0, 0) scale(0.9) rotate(0deg); opacity: 1; }
     100% { transform: translate(0, 150px) scale(1) rotate(5deg); opacity: 0.1; }
   }
-  @keyframes dealFlySeat1 {
+  @keyframes dealFlySeatLeft {
     0% { transform: translate(0, 0) scale(0.9) rotate(0deg); opacity: 1; }
     100% { transform: translate(-140px, 0px) scale(0.68) rotate(-18deg); opacity: 0.1; }
   }
@@ -5298,12 +5304,24 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .desktop-board-layout .table-felt-multi {
+  width: min(760px, calc(100vw - 496px)) !important;
+  max-width: 820px !important;
   min-height: 0 !important;
-  max-height: 60vh !important;
+  flex: 1 1 auto !important;
+  max-height: calc(100dvh - 280px) !important;
+  margin: 2px auto !important;
+  padding: 12px 16px !important;
+  background:
+    radial-gradient(ellipse at 34% 26%, rgba(156, 86, 44, 0.28) 0%, transparent 56%),
+    radial-gradient(ellipse at 50% 45%, #4a2311 0%, #301509 55%, #1c0b04 100%) !important;
+  border: 11px solid #966b30 !important;
+  border-radius: 18px !important;
   box-shadow:
+    0 9px 0 #5b3e17,
+    inset 0 0 0 2px #3b2009,
     inset 0 0 28px rgba(0, 0, 0, 0.85),
-    inset 0 1px 3px rgba(255, 255, 255, 0.18),
-    0 10px 30px rgba(0, 0, 0, 0.75) !important;
+    inset 0 1px 3px rgba(255, 255, 255, 0.16),
+    0 16px 38px rgba(0, 0, 0, 0.88) !important;
 }
 
 .desktop-board-layout .game-table-container.wooden-table {
@@ -5741,12 +5759,12 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.72) !important;
 }
 
-/* Posición del mazo en los costados derechos de la mesa redonda 1v1 */
+/* Posición del mazo en 1v1 PC: el que empieza siempre lo tiene a su izquierda */
 .desktop-view .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-player:not(.deck-center-stage),
 .desktop-board-layout .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-player:not(.deck-center-stage) {
   bottom: 15% !important;
-  right: 7% !important;
-  left: auto !important;
+  left: 7% !important;
+  right: auto !important;
   transform: scale(0.98);
 }
 
@@ -5936,64 +5954,149 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   margin-right: 4px;
 }
 
-/* Cartas de la Mesa en Multi (2v2 y 3v3) en PC: Casilleros Fijos Ampliados */
+/* Cartas de la Mesa en Multi (2v2 y 3v3) en PC: Mesa cuadrada prolija */
+.desktop-board-layout .table-felt-multi::before {
+  border-radius: 10px !important;
+  border-color: rgba(244, 196, 48, 0.16);
+}
+
+.desktop-board-layout .table-row-top {
+  gap: 10px !important;
+  margin-bottom: 4px !important;
+  flex-shrink: 0;
+}
+
+.desktop-board-layout .table-row-middle {
+  margin: 2px 0 !important;
+  min-height: 0 !important;
+  flex: 1 1 auto !important;
+  gap: 8px;
+}
+
+.desktop-board-layout .seat-badge-box {
+  padding: 4px 8px !important;
+  gap: 6px !important;
+}
+
+.desktop-board-layout .seat-fanned-hand {
+  height: 24px !important;
+  margin-top: 2px !important;
+}
+
+.desktop-board-layout .seat-mini-card-wrapper {
+  width: 18px !important;
+  height: 26px !important;
+  margin-left: -9px !important;
+}
+
 .desktop-board-layout .table-center-felt-cards {
-  max-width: 620px !important;
-  min-height: 245px !important;
-  padding: 12px 22px !important;
-  border-radius: 26px !important;
-  background: rgba(8, 28, 16, 0.85) !important;
-  border: 2px solid rgba(244, 196, 48, 0.35) !important;
-  box-shadow: inset 0 2px 20px rgba(0, 0, 0, 0.85), 0 8px 24px rgba(0, 0, 0, 0.65) !important;
+  max-width: 420px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 8px 14px !important;
+  border-radius: 14px !important;
+  background: rgba(10, 5, 2, 0.42) !important;
+  border: 1.5px solid rgba(244, 196, 48, 0.28) !important;
+  box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.72), 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+}
+
+.desktop-board-layout .turn-flow-ring {
+  display: none !important;
 }
 
 .desktop-board-layout .trick-felt-badge {
-  font-size: 13px !important;
-  padding: 3px 16px !important;
+  font-size: 12px !important;
+  padding: 2px 14px !important;
   border-radius: 14px !important;
-  margin-bottom: 8px !important;
+  margin-bottom: 5px !important;
 }
 
 .desktop-board-layout .fixed-trick-grid {
-  gap: 10px !important;
+  gap: 6px !important;
 }
 
 .desktop-board-layout .fixed-grid-row {
-  gap: 16px !important;
+  gap: 12px !important;
 }
 
 .desktop-board-layout .fixed-trick-slot {
-  gap: 4px !important;
+  gap: 3px !important;
 }
 
 .desktop-board-layout .fixed-trick-slot .slot-owner-tag {
-  font-size: 11px !important;
-  padding: 2px 8px !important;
+  font-size: 10.5px !important;
+  padding: 1px 7px !important;
   border-radius: 5px !important;
   font-weight: 800 !important;
 }
 
-.desktop-board-layout .fixed-slot-card-box {
-  width: 66px !important;
-  height: 98px !important;
-  border-radius: 9px !important;
-}
-
+.desktop-board-layout .fixed-slot-card-box,
 .desktop-board-layout .fixed-slot-card-box .truco-card-argentina,
-.desktop-board-layout .fixed-slot-card-box .truco-card-argentina.small-card {
-  width: 66px !important;
-  height: 98px !important;
-  border-radius: 9px !important;
+.desktop-board-layout .fixed-slot-card-box .truco-card-argentina.small-card,
+.desktop-board-layout .empty-card-placeholder {
+  width: 58px !important;
+  height: 84px !important;
+  border-radius: 8px !important;
 }
 
-.desktop-board-layout .empty-card-placeholder {
-  width: 66px !important;
-  height: 98px !important;
-  border-radius: 9px !important;
+.desktop-board-layout .match-3v3 .fixed-slot-card-box,
+.desktop-board-layout .match-3v3 .fixed-slot-card-box .truco-card-argentina,
+.desktop-board-layout .match-3v3 .fixed-slot-card-box .truco-card-argentina.small-card,
+.desktop-board-layout .match-3v3 .empty-card-placeholder {
+  width: 50px !important;
+  height: 74px !important;
+  border-radius: 7px !important;
 }
 
 .desktop-board-layout .empty-card-placeholder .placeholder-avatar {
-  font-size: 26px !important;
+  font-size: 22px !important;
+}
+
+.desktop-board-layout .mode-multi .player-mat-tray {
+  display: none !important;
+}
+
+.desktop-board-layout .mode-multi .player-area {
+  margin-top: 0 !important;
+  padding-bottom: 4px !important;
+  flex-shrink: 0;
+}
+
+.desktop-board-layout .mode-multi .player-badge-container {
+  position: relative !important;
+  left: auto !important;
+  bottom: auto !important;
+  top: auto !important;
+  margin-bottom: 3px !important;
+}
+
+.desktop-board-layout .mode-multi .player-hands-holder {
+  height: clamp(98px, 14dvh, 134px) !important;
+}
+
+.desktop-board-layout .mode-multi .player-hands-holder .truco-card-argentina {
+  width: clamp(66px, 9.2dvh, 88px) !important;
+  height: clamp(100px, 14dvh, 134px) !important;
+}
+
+.desktop-board-layout .mode-multi .senas-drawer {
+  position: fixed !important;
+  right: 16px !important;
+  bottom: 12px !important;
+  max-width: none !important;
+  width: auto !important;
+  flex-wrap: nowrap !important;
+  border-radius: 999px !important;
+  background: rgba(12, 8, 6, 0.78) !important;
+  border: 1px solid rgba(244, 196, 48, 0.3) !important;
+  padding: 6px 10px !important;
+  z-index: 45 !important;
+}
+
+.desktop-board-layout .mode-multi .senas-drawer .senas-label {
+  width: auto !important;
+  font-size: 10px !important;
+  margin-right: 4px;
 }
 
 /* ========================================================
@@ -6097,13 +6200,203 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-player:not(.deck-center-stage) {
   bottom: 14% !important;
-  right: 7% !important;
-  left: auto !important;
+  left: 7% !important;
+  right: auto !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .mode-1v1 .table-felt-deck-carrier.deck-dock-mano-1v1-opponent:not(.deck-center-stage) {
   top: 14% !important;
   right: 7% !important;
   left: auto !important;
+}
+
+/* ========================================================
+   VISTA MÓVIL 2D MULTI (2vs2 y 3vs3): SIN SUPERPOSICIONES
+   ======================================================== */
+.game-layout-wrapper:not(.desktop-board-layout) .mode-multi .player-mat-tray {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-multi .game-toast-popup {
+  top: 44px !important;
+  font-size: 10.5px !important;
+  padding: 4px 11px !important;
+  max-width: 92vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi {
+  width: 97% !important;
+  max-width: 374px !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin: 2px auto !important;
+  padding: 8px 8px 10px !important;
+  border-radius: 18px !important;
+  background: radial-gradient(ellipse at 50% 45%, #4a2311 0%, #301509 55%, #1c0b04 100%) !important;
+  border: 5px solid #966b30 !important;
+  box-shadow:
+    0 4px 0 #5b3e17,
+    0 12px 24px rgba(0, 0, 0, 0.82),
+    inset 0 0 18px rgba(0, 0, 0, 0.75) !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi::before {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-row-top {
+  gap: 4px !important;
+  width: 100%;
+  flex-wrap: nowrap !important;
+  justify-content: center;
+  margin-bottom: 0 !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-badge-box {
+  padding: 3px 6px !important;
+  gap: 4px !important;
+  border-radius: 11px !important;
+  max-width: 112px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-avatar-wrap {
+  width: 21px !important;
+  height: 21px !important;
+  font-size: 11.5px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-name {
+  font-size: 9.5px !important;
+  max-width: 56px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-team-badge {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-count-tag {
+  font-size: 9px !important;
+  padding: 0 4px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-fanned-hand {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-multi .quick-throw-cards-bar.player-quick-throw {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-mini-card-wrapper {
+  width: 14px !important;
+  height: 20px !important;
+  margin-left: -6px !important;
+}
+
+/* Fila central en 2 sub-filas para móvil: laterales arriba, grilla de cartas al 100% abajo */
+.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-rows: auto 1fr !important;
+  row-gap: 6px !important;
+  column-gap: 6px !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle .seat-station.seat-left {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle .seat-station.seat-right {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle .table-center-felt-cards {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 6px 6px !important;
+  border-radius: 12px !important;
+  background: rgba(8, 4, 2, 0.34) !important;
+  border: 1px solid rgba(244, 196, 48, 0.22) !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .turn-flow-ring {
+  display: none !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .trick-felt-header {
+  margin-bottom: 4px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .trick-felt-badge {
+  font-size: 10px !important;
+  padding: 2px 10px !important;
+  white-space: nowrap !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .fixed-trick-grid {
+  gap: 5px !important;
+  width: 100% !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .fixed-grid-row {
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .fixed-slot-card-box,
+.game-layout-wrapper:not(.desktop-board-layout) .fixed-slot-card-box .truco-card-argentina,
+.game-layout-wrapper:not(.desktop-board-layout) .fixed-slot-card-box .truco-card-argentina.small-card,
+.game-layout-wrapper:not(.desktop-board-layout) .empty-card-placeholder {
+  width: 44px !important;
+  height: 62px !important;
+  border-radius: 6px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .table-felt-deck-carrier:not(.deck-center-stage) {
+  transform: scale(0.72) !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .table-felt-deck-carrier.deck-dock-mano-0:not(.deck-center-stage) {
+  bottom: 6px !important;
+  left: 8px !important;
+  top: auto !important;
+  right: auto !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .table-felt-deck-carrier.deck-dock-mano-1:not(.deck-center-stage) {
+  bottom: 6px !important;
+  right: 8px !important;
+  top: auto !important;
+  left: auto !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-multi .player-hands-holder {
+  height: 92px !important;
+  margin-bottom: 6px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .mode-multi .player-hands-holder .truco-card-argentina {
+  width: 58px !important;
+  height: 88px !important;
 }
 

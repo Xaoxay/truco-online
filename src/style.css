@@ -517,20 +517,20 @@ h1 {
   font-size: 13px;
   line-height: 1.65;
 }
-.empty {
+.shell .empty {
   text-align: center;
   border: 1px dashed var(--line);
   padding: 34px 20px;
   border-radius: 18px;
 }
-.empty > svg {
+.shell .empty > svg {
   color: var(--muted);
   margin-bottom: 12px;
 }
-.empty h3 {
+.shell .empty h3 {
   font-size: 16px;
 }
-.empty p {
+.shell .empty p {
   font-size: 12px;
   margin: 10px 0 20px;
   color: var(--muted);
