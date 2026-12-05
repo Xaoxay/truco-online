@@ -23,6 +23,7 @@ interface OnlineLobbyProps {
   onChangeSeat?: (targetSeatIndex: number) => void;
   onStartMatch: (fillWithBots?: boolean) => void;
   onCancel: () => void;
+  onCloseRoom?: () => void;
 }
 
 const DEFAULT_AVATARS = ['🤠', '😎', '🧉', '😼', '🐎', '🎭'];
@@ -46,6 +47,7 @@ export default function OnlineLobby({
   onChangeSeat,
   onStartMatch,
   onCancel,
+  onCloseRoom,
 }: OnlineLobbyProps) {
   const [copied, setCopied] = useState(false);
   const [fillBots, setFillBots] = useState(false);
@@ -163,9 +165,15 @@ export default function OnlineLobby({
   return (
     <div className="lobby-screen">
       <div className="view-header">
-        <button className="btn-back" onClick={onCancel} title="Salir al menú principal">←</button>
+        <button
+          className="btn-back"
+          onClick={onCancel}
+          title={isHost ? 'Volver al menú (la sala sigue abierta)' : 'Salir de la mesa'}
+        >
+          ←
+        </button>
         <div className="view-title">
-          {isHost ? `Crear Mesa Online (${matchType})` : `Mesa Online (${matchType})`}
+          {isHost ? `Mesa Online (${matchType})` : `Mesa Online (${matchType})`}
         </div>
         <div style={{ width: 36 }} />
       </div>
@@ -304,24 +312,44 @@ export default function OnlineLobby({
         </div>
       </div>
 
-      {/* Start Button */}
+      {/* Start & Close Room Actions */}
       {isHost ? (
-        <button
-          className={`btn-launch ${isFull || fillBots ? 'ready-to-launch' : ''}`}
-          disabled={!isFull && !fillBots}
-          onClick={() => {
-            soundButton();
-            onStartMatch(fillBots);
-          }}
-        >
-          <span>
-            {isFull
-              ? `¡Comenzar Partida ${matchType} (${connectedCount}/${totalSeats} Jugadores)! 🃏`
-              : fillBots
-              ? `¡Comenzar Partida ${matchType} (${connectedCount} personas + ${totalSeats - connectedCount} bots)! 🤖`
-              : `Esperando que entren más amigos (${connectedCount}/${totalSeats})... ⏳`}
-          </span>
-        </button>
+        <div className="lobby-footer-actions">
+          <button
+            className={`btn-launch ${isFull || fillBots ? 'ready-to-launch' : ''}`}
+            disabled={!isFull && !fillBots}
+            onClick={() => {
+              soundButton();
+              onStartMatch(fillBots);
+            }}
+          >
+            <span>
+              {isFull
+                ? `¡Comenzar Partida ${matchType} (${connectedCount}/${totalSeats} Jugadores)! 🃏`
+                : fillBots
+                ? `¡Comenzar Partida ${matchType} (${connectedCount} personas + ${totalSeats - connectedCount} bots)! 🤖`
+                : `Esperando que entren más amigos (${connectedCount}/${totalSeats})... ⏳`}
+            </span>
+          </button>
+
+          <div className="lobby-host-persistence-row">
+            <span className="persistence-hint">
+              🔓 La sala sigue abierta aunque vuelvas al menú
+            </span>
+            {onCloseRoom && (
+              <button
+                type="button"
+                className="btn-close-room"
+                onClick={() => {
+                  soundButton();
+                  onCloseRoom();
+                }}
+              >
+                🔒 Cerrar Sala
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         <div className="guest-waiting-box">
           <p>
@@ -329,6 +357,9 @@ export default function OnlineLobby({
               ? `¡Todos conectados (${connectedCount}/${totalSeats})! Esperando que el anfitrión inicie...`
               : `Esperando que se sumen más jugadores (${connectedCount}/${totalSeats})...`}
           </p>
+          <span className="persistence-hint" style={{ display: 'block', marginTop: 6 }}>
+            🟢 Sala abierta · Solo el anfitrión puede cerrarla
+          </span>
         </div>
       )}
     </div>

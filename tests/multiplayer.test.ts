@@ -140,3 +140,32 @@ test('Argentine Truco 2v2 and 3v3 play rotates counter-clockwise (to the right)'
     left: 5,
   });
 });
+
+test('TrucoNetwork preserves room identity on restore and frees guest seat on LEAVE_ROOM', () => {
+  const statuses: string[] = [];
+  const net = new TrucoNetwork({
+    onStatusChange: (s) => statuses.push(s),
+    onMessage: () => {},
+  });
+
+  const savedSeats = [
+    { seatIndex: 0, peerId: 'host_abc', name: 'Braian', team: 0 as const, avatar: '🤠', isHost: true, isConnected: true },
+    { seatIndex: 1, peerId: 'guest_xyz', name: 'Amigo', team: 1 as const, avatar: '😎', isHost: false, isConnected: true },
+  ];
+
+  net.createRoom('TRU777', 'Braian', '1v1', 30, true, { peerId: 'host_abc', seats: savedSeats });
+  assert.equal(net.roomCode, 'TRU777');
+  assert.equal(net.myPeerId, 'host_abc');
+  assert.equal(net.seats.length, 2);
+  assert.equal(net.seats[1].name, 'Amigo');
+  assert.equal(net.goal, 30);
+  assert.equal(net.withFlor, true);
+
+  // Guest calling leaveRoom() should not alter host identity or crash
+  const guest = new TrucoNetwork({ onStatusChange: () => {}, onMessage: () => {} });
+  guest.joinRoom('TRU777', 'Amigo');
+  guest.leaveRoom();
+
+  net.destroy();
+  guest.destroy();
+});

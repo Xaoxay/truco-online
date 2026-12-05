@@ -1,6 +1,6 @@
 // ─── Home Screen Component with Room Management ────────────────
 import React, { useState, useEffect } from 'react';
-import type { RoomConfig, MatchType } from '../engine/types';
+import type { RoomConfig, MatchType, HostedRoomSummary } from '../engine/types';
 import { soundButton } from '../engine/audio';
 import { CardFace } from './Card';
 
@@ -9,6 +9,9 @@ interface HomeScreenProps {
   onCreateOnlineRoom: (playerName: string) => void;
   onOpenJoinModal: () => void;
   onOpenAnotador: () => void;
+  hostedRooms?: HostedRoomSummary[];
+  onOpenHostedRoom?: (roomCode: string) => void;
+  onCloseHostedRoom?: (roomCode: string) => void;
   isDesktop?: boolean;
   onToggleDesktop?: () => void;
 }
@@ -18,6 +21,9 @@ export default function HomeScreen({
   onCreateOnlineRoom,
   onOpenJoinModal,
   onOpenAnotador,
+  hostedRooms = [],
+  onOpenHostedRoom,
+  onCloseHostedRoom,
   isDesktop = false,
   onToggleDesktop,
 }: HomeScreenProps) {
@@ -142,6 +148,47 @@ export default function HomeScreen({
 
       {/* Main Menu Grid */}
       <div className="home-menu">
+        {/* Persistent Hosted Rooms created by this player */}
+        {hostedRooms.length > 0 && (
+          <div className="hosted-rooms-box">
+            <div className="hosted-rooms-title">
+              <span>🟢 Tus Salas Abiertas</span>
+              <small>No se cierran hasta que vos las cierres</small>
+            </div>
+            <div className="hosted-rooms-list">
+              {hostedRooms.map(room => {
+                const totalSeats = room.matchType === '1v1' ? 2 : room.matchType === '2v2' ? 4 : 6;
+                const activeCount = Math.max(1, room.seats.filter(s => Boolean(s.peerId)).length);
+                return (
+                  <div key={room.roomCode} className="hosted-room-row">
+                    <div className="hosted-room-info">
+                      <strong>Sala {room.roomCode}</strong>
+                      <span>{room.matchType.toUpperCase()} • {activeCount}/{totalSeats} jug. • A {room.goal}</span>
+                    </div>
+                    <div className="hosted-room-actions">
+                      <button
+                        type="button"
+                        className="btn-hosted-enter"
+                        onClick={() => { soundButton(); onOpenHostedRoom?.(room.roomCode); }}
+                      >
+                        Entrar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-hosted-close"
+                        onClick={() => { soundButton(); onCloseHostedRoom?.(room.roomCode); }}
+                        title="Cerrar sala definitivamente"
+                      >
+                        🔒 Cerrar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Online Room Creation (Hero) */}
         <button
           className="menu-btn primary menu-btn-hero"

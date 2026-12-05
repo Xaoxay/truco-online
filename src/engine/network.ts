@@ -33,7 +33,9 @@ export type NetworkMessage =
   | { type: 'ENVIDO_POINTS_MULTI'; seatIndex: number; team: 0 | 1; points: number }
   | { type: 'GO_MAZO_MULTI'; seatIndex: number; team: 0 | 1 }
   | { type: 'SENA_MULTI'; fromSeat: number; team: 0 | 1; sena: string; gesture?: string }
-  | { type: 'CHAT_MULTI'; fromSeat: number; fromName: string; text: string };
+  | { type: 'CHAT_MULTI'; fromSeat: number; fromName: string; text: string }
+  | { type: 'LEAVE_ROOM'; peerId: string }
+  | { type: 'ROOM_CLOSED'; reason?: string; byPeerId?: string };
 
 export type NetworkStatus = 'disconnected' | 'connecting' | 'waiting_peer' | 'connected' | 'error';
 
@@ -55,7 +57,7 @@ export class TrucoNetwork {
   public roomCode: string = '';
   public isHost: boolean = false;
   public callbacks: NetworkCallbacks;
-  public readonly myPeerId: string = 'p_' + Math.random().toString(36).slice(2, 9);
+  public myPeerId: string = 'p_' + Math.random().toString(36).slice(2, 9);
   public mySeatIndex: number = 0;
   public myPlayerName: string = '';
   public hostName: string = '';
@@ -74,6 +76,7 @@ export class TrucoNetwork {
   private peerDirectTopic: string = '';
   private mySendTopic: string = '';
   private myListenTopic: string = '';
+  private metaTopic: string = '';
   private isSubscribed: boolean = false;
 
   private readonly sessionId: string = Math.random().toString(36).slice(2, 10);
@@ -168,9 +171,13 @@ export class TrucoNetwork {
     hostPlayerName: string = 'Vos',
     matchType: MatchType = '1v1',
     goal: 15 | 30 = 15,
-    withFlor: boolean = false
+    withFlor: boolean = false,
+    options?: { peerId?: string; seats?: RoomSeat[] }
   ) {
     this.destroy();
+    if (options?.peerId) {
+      this.myPeerId = options.peerId;
+    }
     this.isHost = true;
     this.hasHandshakeCompleted = true;
     this.currentBrokerIdx = 0;
@@ -183,12 +190,25 @@ export class TrucoNetwork {
     this.withFlor = withFlor;
     this.mySeatIndex = 0;
 
-    this.initSeats(matchType, hostPlayerName);
+    if (options?.seats && options.seats.length > 0) {
+      this.seats = options.seats.map(s => ({ ...s }));
+      const hostSeat = this.seats.find(s => s.peerId === this.myPeerId || s.isHost);
+      if (hostSeat) {
+        hostSeat.peerId = this.myPeerId;
+        hostSeat.name = hostPlayerName;
+        hostSeat.isHost = true;
+        hostSeat.isConnected = true;
+        this.mySeatIndex = hostSeat.seatIndex;
+      }
+    } else {
+      this.initSeats(matchType, hostPlayerName);
+    }
 
     this.broadcastTopic = `${ROOM_PREFIX}${this.roomCode}/all`;
     this.peerDirectTopic = `${ROOM_PREFIX}${this.roomCode}/peer/${this.myPeerId}`;
     this.mySendTopic = `${ROOM_PREFIX}${this.roomCode}/host`;
     this.myListenTopic = `${ROOM_PREFIX}${this.roomCode}/guest`;
+    this.metaTopic = `${ROOM_PREFIX}${this.roomCode}/meta`;
 
     this.callbacks.onStatusChange('connecting', 'Conectando con la red del juego...');
     this.connectMqtt();
@@ -209,6 +229,7 @@ export class TrucoNetwork {
     this.peerDirectTopic = `${ROOM_PREFIX}${this.roomCode}/peer/${this.myPeerId}`;
     this.mySendTopic = `${ROOM_PREFIX}${this.roomCode}/guest`;
     this.myListenTopic = `${ROOM_PREFIX}${this.roomCode}/host`;
+    this.metaTopic = `${ROOM_PREFIX}${this.roomCode}/meta`;
 
     this.callbacks.onStatusChange('connecting', `Buscando la sala ${this.roomCode}...`);
     this.connectMqtt(myName);
@@ -225,14 +246,33 @@ export class TrucoNetwork {
 
   public broadcastRoomState() {
     if (!this.isHost) return;
-    this.sendMessage({
+    const stateMsg: NetworkMessage = {
       type: 'ROOM_STATE',
       matchType: this.matchType,
       goal: this.goal,
       withFlor: this.withFlor,
       hostName: this.hostName,
       seats: this.seats,
-    });
+    };
+    this.sendMessage(stateMsg);
+    if (this.client && this.client.connected && this.metaTopic) {
+      try {
+        this.client.publish(
+          this.metaTopic,
+          JSON.stringify({
+            open: true,
+            roomCode: this.roomCode,
+            hostName: this.hostName,
+            hostPeerId: this.myPeerId,
+            matchType: this.matchType,
+            goal: this.goal,
+            withFlor: this.withFlor,
+            updatedAt: Date.now(),
+          }),
+          { qos: 1, retain: true }
+        );
+      } catch {}
+    }
   }
 
   public requestChangeSeat(targetSeatIndex: number) {
@@ -295,6 +335,7 @@ export class TrucoNetwork {
           this.broadcastTopic,
           this.peerDirectTopic,
           this.myListenTopic,
+          !this.isHost ? this.metaTopic : '',
         ].filter(Boolean);
 
         this.client?.subscribe(topicsToSub, { qos: 1 }, (err) => {
@@ -327,10 +368,20 @@ export class TrucoNetwork {
         });
       });
 
-      this.client.on('message', (_topic, payload) => {
+      this.client.on('message', (topic, payload) => {
         try {
           const raw = payload.toString();
+          if (!raw) return;
           const env = JSON.parse(raw) as any;
+
+          if (topic === this.metaTopic && !this.isHost) {
+            if (env && env.open === false) {
+              this.stopHandshake();
+              this.callbacks.onStatusChange('error', 'El creador cerró esta sala.');
+              this.callbacks.onMessage({ type: 'ROOM_CLOSED', reason: 'El creador cerró esta sala.' });
+            }
+            return;
+          }
 
           // Ignorar mensajes enviados por mí mismo
           if (env._fromPeerId === this.myPeerId) return;
@@ -404,6 +455,30 @@ export class TrucoNetwork {
                 this.broadcastRoomState();
               }
             }
+          }
+
+          // Si soy el Host y un invitado abandona su asiento (sin cerrar la sala):
+          if (this.isHost && msg.type === 'LEAVE_ROOM') {
+            const curIdx = this.seats.findIndex(s => s.peerId === msg.peerId && !s.isHost);
+            if (curIdx !== -1) {
+              const leftName = this.seats[curIdx].name;
+              this.seats[curIdx] = {
+                seatIndex: curIdx,
+                peerId: '',
+                name: '',
+                team: (curIdx % 2 === 0 ? 0 : 1) as 0 | 1,
+                avatar: DEFAULT_AVATARS[curIdx] || '😎',
+                isHost: false,
+                isConnected: false,
+              };
+              this.broadcastRoomState();
+              this.callbacks.onStatusChange('waiting_peer', `${leftName || 'Un jugador'} salió. La sala ${this.roomCode} sigue abierta.`);
+            }
+          }
+
+          if (msg.type === 'ROOM_CLOSED' && !this.isHost) {
+            this.stopHandshake();
+            this.callbacks.onStatusChange('error', msg.reason || 'El creador cerró la sala.');
           }
 
           // Si recibo ROOM_STATE (información actualizada de la sala):
@@ -573,6 +648,41 @@ export class TrucoNetwork {
     } else {
       this.pendingQueue.push(msg);
     }
+  }
+
+  /** Solo el creador puede cerrar definitivamente una sala. */
+  public closeRoom() {
+    if (!this.isHost) {
+      this.leaveRoom();
+      return;
+    }
+    if (this.client && this.client.connected) {
+      try {
+        this.publishMessage({
+          type: 'ROOM_CLOSED',
+          reason: 'El anfitrión cerró la sala.',
+          byPeerId: this.myPeerId,
+        });
+        if (this.metaTopic) {
+          this.client.publish(
+            this.metaTopic,
+            JSON.stringify({ open: false, roomCode: this.roomCode, closedAt: Date.now() }),
+            { qos: 1, retain: true }
+          );
+        }
+      } catch {}
+    }
+    setTimeout(() => this.destroy(), 120);
+  }
+
+  /** Un invitado abandona la mesa sin cerrar la sala del anfitrión. */
+  public leaveRoom() {
+    if (!this.isHost && this.client && this.client.connected) {
+      try {
+        this.publishMessage({ type: 'LEAVE_ROOM', peerId: this.myPeerId });
+      } catch {}
+    }
+    setTimeout(() => this.destroy(), 80);
   }
 
   public destroy() {

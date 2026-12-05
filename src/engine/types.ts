@@ -131,6 +131,17 @@ export interface RoomConfig {
   seats?: RoomSeat[];
 }
 
+export interface HostedRoomSummary {
+  roomCode: string;
+  hostName: string;
+  hostPeerId: string;
+  matchType: MatchType;
+  goal: 15 | 30;
+  withFlor: boolean;
+  seats: RoomSeat[];
+  createdAt: number;
+}
+
 export function otherPlayer(p: PlayerId): PlayerId {
   return p === 'player' ? 'opponent' : 'player';
 }
