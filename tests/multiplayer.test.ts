@@ -168,4 +168,27 @@ test('TrucoNetwork preserves room identity on restore and frees guest seat on LE
 
   net.destroy();
   guest.destroy();
+  assert.equal(net.isAlive(), false);
+  assert.equal(guest.isAlive(), false);
+});
+
+test('TrucoNetwork host seat change updates seats and joinRoom clears stale seats', () => {
+  const net = new TrucoNetwork({ onStatusChange: () => {}, onMessage: () => {} });
+  net.createRoom('TRU888', 'Braian', '2v2', 15, false, { peerId: 'host_move' });
+  assert.equal(net.isAlive(), true);
+  assert.equal(net.mySeatIndex, 0);
+
+  net.requestChangeSeat(3);
+  assert.equal(net.mySeatIndex, 3);
+  assert.equal(net.seats[0].peerId, '');
+  assert.equal(net.seats[3].peerId, 'host_move');
+  assert.equal(net.seats[3].team, 1);
+
+  // Joining another room clears previous seats and resets mySeatIndex
+  net.joinRoom('TRU999', 'Braian');
+  assert.equal(net.seats.length, 0);
+  assert.equal(net.mySeatIndex, -1);
+
+  net.destroy();
+  assert.equal(net.isAlive(), false);
 });

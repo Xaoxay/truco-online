@@ -81,23 +81,26 @@ export default function OnlineLobby({
 
   const totalSeats = matchType === '1v1' ? 2 : matchType === '2v2' ? 4 : 6;
 
+  const hasRoomSeats = Array.isArray(seats) && seats.length > 0;
+
   // Build the live seat list
   const currentSeats: RoomSeat[] = Array.from({ length: totalSeats }, (_, i) => {
-    const existing = seats?.find(s => s.seatIndex === i);
+    const existing = hasRoomSeats ? seats!.find(s => s && s.seatIndex === i) : undefined;
     if (existing) return existing;
     return {
       seatIndex: i,
-      peerId: i === 0 && isHost ? (myPeerId || 'host') : '',
-      name: i === 0 && isHost ? playerName : '',
+      peerId: i === 0 && isHost && !hasRoomSeats ? (myPeerId || 'host') : '',
+      name: i === 0 && isHost && !hasRoomSeats ? playerName : '',
       team: (i % 2 === 0 ? 0 : 1) as 0 | 1,
       avatar: DEFAULT_AVATARS[i] || '🤠',
-      isHost: i === 0 && isHost,
-      isConnected: i === 0 && isHost,
+      isHost: i === 0 && isHost && !hasRoomSeats,
+      isConnected: i === 0 && isHost && !hasRoomSeats,
     };
   });
 
   const connectedCount = currentSeats.filter(s => Boolean(s.peerId && s.isConnected !== false)).length;
   const isFull = connectedCount >= totalSeats;
+  const canSwitchSeat = isHost || (hasRoomSeats && networkStatus === 'connected');
 
   // Teams breakdown: Team 0 (Nosotros) = even seat indices; Team 1 (Ellos) = odd seat indices
   const team0Seats = currentSeats.filter(s => s.seatIndex % 2 === 0);
@@ -105,7 +108,7 @@ export default function OnlineLobby({
 
   const renderSeatCard = (seat: RoomSeat) => {
     const isOccupied = Boolean(seat.peerId && seat.name);
-    const isMe = seat.peerId === myPeerId || (seat.isHost && isHost);
+    const isMe = Boolean((myPeerId && seat.peerId === myPeerId) || (seat.isHost && isHost));
     const seatRoleLabel =
       matchType === '1v1'
         ? (seat.seatIndex === 0 ? 'Mano • Nosotros' : 'Pie • Ellos')
@@ -145,7 +148,7 @@ export default function OnlineLobby({
             <div className="slot-status ready">
               {seat.isHost ? 'Anfitrión' : 'Listo'}
             </div>
-          ) : (
+          ) : canSwitchSeat ? (
             <button
               className="btn-sit-here"
               onClick={() => {
@@ -156,7 +159,7 @@ export default function OnlineLobby({
             >
               Sentarme acá
             </button>
-          )}
+          ) : null}
         </div>
       </div>
     );

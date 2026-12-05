@@ -158,7 +158,7 @@ export default function HomeScreen({
             <div className="hosted-rooms-list">
               {hostedRooms.map(room => {
                 const totalSeats = room.matchType === '1v1' ? 2 : room.matchType === '2v2' ? 4 : 6;
-                const activeCount = Math.max(1, room.seats.filter(s => Boolean(s.peerId)).length);
+                const activeCount = Math.max(1, (room.seats || []).filter(s => Boolean(s?.peerId)).length);
                 return (
                   <div key={room.roomCode} className="hosted-room-row">
                     <div className="hosted-room-info">

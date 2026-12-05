@@ -31,6 +31,7 @@ export type NetworkMessage =
   | { type: 'CALL_MULTI'; seatIndex: number; team: 0 | 1; call: CallType }
   | { type: 'RESPONSE_MULTI'; seatIndex: number; team: 0 | 1; resp: 'quiero' | 'no_quiero'; toCall: string }
   | { type: 'ENVIDO_POINTS_MULTI'; seatIndex: number; team: 0 | 1; points: number }
+  | { type: 'ENVIDO_SETTLE_MULTI'; team0Pts: number; team1Pts: number; callType: string }
   | { type: 'GO_MAZO_MULTI'; seatIndex: number; team: 0 | 1 }
   | { type: 'SENA_MULTI'; fromSeat: number; team: 0 | 1; sena: string; gesture?: string }
   | { type: 'CHAT_MULTI'; fromSeat: number; fromName: string; text: string }
@@ -84,10 +85,16 @@ export class TrucoNetwork {
   private seenSeqs: Set<string> = new Set();
   private everConnected: boolean = false;
   private joinAttempts: number = 0;
+  private destroyed: boolean = false;
+  private closeTimer: any = null;
 
   constructor(callbacks: NetworkCallbacks) {
     this.callbacks = callbacks;
     this.setupVisibilityListener();
+  }
+
+  public isAlive(): boolean {
+    return !this.destroyed && this.client !== null;
   }
 
   public setMessageCallback(fn: (msg: NetworkMessage) => void) {
@@ -175,6 +182,7 @@ export class TrucoNetwork {
     options?: { peerId?: string; seats?: RoomSeat[] }
   ) {
     this.destroy();
+    this.destroyed = false;
     if (options?.peerId) {
       this.myPeerId = options.peerId;
     }
@@ -217,7 +225,10 @@ export class TrucoNetwork {
   // ─── Join Room as Guest ───────────────────────────────────────────
   public joinRoom(roomCode: string, myName: string) {
     this.destroy();
+    this.destroyed = false;
     this.isHost = false;
+    this.seats = [];
+    this.mySeatIndex = -1;
     this.hasHandshakeCompleted = false;
     this.currentBrokerIdx = 0;
     this.everConnected = false;
@@ -309,10 +320,12 @@ export class TrucoNetwork {
   }
 
   private connectMqtt(guestName?: string) {
+    if (this.destroyed) return;
     if (!this.visibilityHandler) this.setupVisibilityListener();
     const brokerUrl = BROKERS[this.currentBrokerIdx];
     const rolePrefix = this.isHost ? 'host' : 'guest';
-    const clientId = `truco-${rolePrefix}-${this.roomCode}-${this.myPeerId}`;
+    const clientNonce = Math.random().toString(36).slice(2, 6);
+    const clientId = `truco-${rolePrefix}-${this.roomCode}-${this.myPeerId}-${clientNonce}`;
 
     console.log(`[TrucoNetwork] Conectando a ${brokerUrl} con clientId ${clientId}`);
 
@@ -497,6 +510,19 @@ export class TrucoNetwork {
             this.callbacks.onStatusChange('connected', `¡Conectado a la sala de ${msg.hostName}!`);
           }
 
+          if (msg.type === 'START_MATCH_MULTI') {
+            if (Array.isArray(msg.seats)) {
+              this.seats = msg.seats;
+              const mySeat = this.seats.find(s => s.peerId === this.myPeerId);
+              if (mySeat) {
+                this.mySeatIndex = mySeat.seatIndex;
+              }
+            }
+            if (msg.matchType) this.matchType = msg.matchType;
+            this.goal = msg.goal;
+            this.withFlor = msg.withFlor;
+          }
+
           if (msg.type === 'JOIN_ACK') {
             this.hasHandshakeCompleted = true;
             this.stopHandshake();
@@ -672,7 +698,11 @@ export class TrucoNetwork {
         }
       } catch {}
     }
-    setTimeout(() => this.destroy(), 120);
+    if (this.closeTimer) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
+    this.closeTimer = setTimeout(() => this.destroy(), 120);
   }
 
   /** Un invitado abandona la mesa sin cerrar la sala del anfitrión. */
@@ -682,10 +712,19 @@ export class TrucoNetwork {
         this.publishMessage({ type: 'LEAVE_ROOM', peerId: this.myPeerId });
       } catch {}
     }
-    setTimeout(() => this.destroy(), 80);
+    if (this.closeTimer) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
+    this.closeTimer = setTimeout(() => this.destroy(), 80);
   }
 
   public destroy() {
+    this.destroyed = true;
+    if (this.closeTimer) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
     this.stopHandshake();
     this.stopKeepalive();
     this.pendingQueue = [];

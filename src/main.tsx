@@ -22,9 +22,78 @@ function loadHostedRooms(): HostedRoomSummary[] {
     const raw = localStorage.getItem(HOSTED_ROOMS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(r => r && typeof r.roomCode === 'string' && r.roomCode.trim().length > 0)
+      .map(r => ({
+        ...r,
+        matchType: r.matchType === '2v2' || r.matchType === '3v3' ? r.matchType : '1v1',
+        goal: r.goal === 30 ? 30 : 15,
+        withFlor: Boolean(r.withFlor),
+        seats: Array.isArray(r.seats) ? r.seats : [],
+      }));
   } catch {
     return [];
+  }
+}
+
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Error inesperado en la sala' };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[Truco ErrorBoundary]', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          style={{
+            minHeight: '100dvh',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            background: '#160904',
+            color: '#fef3c7',
+            textAlign: 'center',
+            gap: '14px',
+          }}
+        >
+          <h2 style={{ margin: 0, color: '#f4c430' }}>⚠️ Se cortó la mesa</h2>
+          <p style={{ margin: 0, maxWidth: 420, opacity: 0.85, fontSize: '14px' }}>
+            {this.state.message}
+          </p>
+          <button
+            type="button"
+            className="btn-primary-action"
+            onClick={() => {
+              try {
+                localStorage.removeItem('truco_active_match_1v1');
+              } catch {}
+              this.setState({ hasError: false, message: '' });
+              if (typeof window !== 'undefined') {
+                window.location.href = window.location.pathname;
+              }
+            }}
+          >
+            Volver al Menú Principal
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
   }
 }
 
@@ -82,13 +151,20 @@ function MainApp() {
 
   const networkRef = useRef<TrucoNetwork | null>(null);
 
-  // Check for saved active match on page reload / refresh (auto-destrabe y recuperación)
+  // Check for saved active match on page reload / refresh (solo partidas offline 1v1, nunca pisa ?room=)
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('room')) return;
       const saved = localStorage.getItem('truco_active_match_1v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.config && Date.now() - (parsed.timestamp || 0) < 4 * 60 * 60 * 1000) {
+        if (
+          parsed &&
+          parsed.config &&
+          parsed.config.mode !== 'online' &&
+          Date.now() - (parsed.timestamp || 0) < 4 * 60 * 60 * 1000
+        ) {
           setConfig(parsed.config);
           setView('game');
         }
@@ -108,7 +184,7 @@ function MainApp() {
       return;
     }
     const existing = loadHostedRooms();
-    if (existing.length > 0 && !networkRef.current) {
+    if (existing.length > 0 && !networkRef.current?.isAlive()) {
       connectHostedRoom(existing[0], false);
     }
   }, []);
@@ -117,6 +193,7 @@ function MainApp() {
   useEffect(() => {
     return () => {
       networkRef.current?.destroy();
+      networkRef.current = null;
     };
   }, []);
 
@@ -136,6 +213,38 @@ function MainApp() {
     });
   };
 
+  const createHostMessageHandler = (net: TrucoNetwork, targetRoomCode: string) => {
+    return (msg: NetworkMessage) => {
+      if (msg.type === 'JOIN' || msg.type === 'JOIN_REQUEST' || msg.type === 'LEAVE_ROOM' || msg.type === 'CHANGE_SEAT') {
+        if (msg.type === 'JOIN' || msg.type === 'JOIN_REQUEST') {
+          setPeerName(msg.playerName);
+        }
+        syncActiveHostedRoom(targetRoomCode, { seats: [...net.seats] });
+        setConfig(prev => ({
+          ...prev,
+          opponentName: msg.type === 'JOIN' || msg.type === 'JOIN_REQUEST' ? msg.playerName : prev.opponentName,
+          seats: [...net.seats],
+          mySeatIndex: Math.max(0, net.mySeatIndex),
+        }));
+      } else if (msg.type === 'ROOM_STATE') {
+        syncActiveHostedRoom(targetRoomCode, {
+          matchType: msg.matchType,
+          goal: msg.goal,
+          withFlor: msg.withFlor,
+          seats: [...msg.seats],
+        });
+        setConfig(prev => ({
+          ...prev,
+          matchType: msg.matchType,
+          goal: msg.goal,
+          withFlor: msg.withFlor,
+          seats: [...msg.seats],
+          mySeatIndex: Math.max(0, net.mySeatIndex),
+        }));
+      }
+    };
+  };
+
   const connectHostedRoom = (summary: HostedRoomSummary, openLobby: boolean) => {
     networkRef.current?.destroy();
     setRoomCode(summary.roomCode);
@@ -148,36 +257,9 @@ function MainApp() {
         setNetworkStatus(status);
         if (info) setNetworkStatusInfo(info);
       },
-      onMessage: (msg: NetworkMessage) => {
-        if (msg.type === 'JOIN' || msg.type === 'JOIN_REQUEST' || msg.type === 'LEAVE_ROOM' || msg.type === 'CHANGE_SEAT') {
-          if (msg.type === 'JOIN' || msg.type === 'JOIN_REQUEST') {
-            setPeerName(msg.playerName);
-          }
-          syncActiveHostedRoom(summary.roomCode, { seats: [...net.seats] });
-          setConfig(prev => ({
-            ...prev,
-            opponentName: msg.type === 'JOIN' || msg.type === 'JOIN_REQUEST' ? msg.playerName : prev.opponentName,
-            seats: [...net.seats],
-            mySeatIndex: net.mySeatIndex,
-          }));
-        } else if (msg.type === 'ROOM_STATE') {
-          syncActiveHostedRoom(summary.roomCode, {
-            matchType: msg.matchType,
-            goal: msg.goal,
-            withFlor: msg.withFlor,
-            seats: [...msg.seats],
-          });
-          setConfig(prev => ({
-            ...prev,
-            matchType: msg.matchType,
-            goal: msg.goal,
-            withFlor: msg.withFlor,
-            seats: [...msg.seats],
-            mySeatIndex: net.mySeatIndex,
-          }));
-        }
-      },
+      onMessage: () => {},
     });
+    net.setMessageCallback(createHostMessageHandler(net, summary.roomCode));
 
     networkRef.current = net;
     net.createRoom(
@@ -199,7 +281,7 @@ function MainApp() {
         playerName: summary.hostName,
         opponentName: 'Amigo',
         seats: [...net.seats],
-        mySeatIndex: net.mySeatIndex,
+        mySeatIndex: Math.max(0, net.mySeatIndex),
       }));
       setView('lobby');
     }
@@ -207,17 +289,17 @@ function MainApp() {
 
   // ─── Host Creates Online Room ──────────────────────────────────
   const handleCreateOnlineRoom = (hostPlayerName: string) => {
+    try { localStorage.removeItem('truco_active_match_1v1'); } catch {}
     const randomSuffix = Math.floor(100 + Math.random() * 900);
     const code = `TRU${randomSuffix}`;
     const hostPeerId = 'p_' + Math.random().toString(36).slice(2, 9);
-    const mType = config.matchType || '1v1';
     const summary: HostedRoomSummary = {
       roomCode: code,
       hostName: hostPlayerName,
       hostPeerId,
-      matchType: mType,
-      goal: config.goal,
-      withFlor: config.withFlor,
+      matchType: '1v1',
+      goal: 15,
+      withFlor: false,
       seats: [],
       createdAt: Date.now(),
     };
@@ -229,10 +311,17 @@ function MainApp() {
   const handleOpenHostedRoom = (targetCode: string) => {
     const found = hostedRooms.find(r => r.roomCode === targetCode);
     if (!found) return;
-    if (networkRef.current && networkRef.current.isHost && networkRef.current.roomCode === targetCode) {
+    if (
+      networkRef.current &&
+      networkRef.current.isAlive() &&
+      networkRef.current.isHost &&
+      networkRef.current.roomCode === targetCode
+    ) {
       const net = networkRef.current;
+      net.setMessageCallback(createHostMessageHandler(net, targetCode));
       setRoomCode(targetCode);
       setIsHost(true);
+      setPendingRoundData(null);
       setConfig(prev => ({
         ...prev,
         mode: 'online',
@@ -241,7 +330,7 @@ function MainApp() {
         withFlor: net.withFlor,
         playerName: net.hostName,
         seats: [...net.seats],
-        mySeatIndex: net.mySeatIndex,
+        mySeatIndex: Math.max(0, net.mySeatIndex),
       }));
       setView('lobby');
       return;
@@ -270,8 +359,11 @@ function MainApp() {
 
   // ─── Guest Joins Online Room ───────────────────────────────────
   const handleJoinOnlineRoom = (codeToJoin: string, guestPlayerName: string) => {
-    setRoomCode(codeToJoin);
+    try { localStorage.removeItem('truco_active_match_1v1'); } catch {}
+    const cleanCode = codeToJoin.toUpperCase().trim();
+    setRoomCode(cleanCode);
     setIsHost(false);
+    setPeerName(null);
     setJoinModalOpen(false);
     setPendingRoundData(null);
 
@@ -283,25 +375,30 @@ function MainApp() {
       onMessage: (msg: NetworkMessage) => {
         if (msg.type === 'ROOM_STATE') {
           setPeerName(msg.hostName);
+          const myIdx = msg.seats.find(s => s.peerId === net.myPeerId)?.seatIndex ?? net.mySeatIndex;
           setConfig(prev => ({
             ...prev,
+            mode: 'online',
             matchType: msg.matchType,
             goal: msg.goal,
             withFlor: msg.withFlor,
             opponentName: msg.hostName,
-            seats: msg.seats,
-            mySeatIndex: net.mySeatIndex,
+            seats: [...msg.seats],
+            mySeatIndex: myIdx >= 0 ? myIdx : 0,
           }));
         } else if (msg.type === 'JOIN_ACK') {
           setPeerName(msg.hostName);
+          const nextSeats = msg.seats ? [...msg.seats] : undefined;
+          const myIdx = nextSeats?.find(s => s.peerId === net.myPeerId)?.seatIndex ?? net.mySeatIndex;
           setConfig(prev => ({
             ...prev,
+            mode: 'online',
             goal: msg.goal,
             withFlor: msg.withFlor,
             opponentName: msg.hostName,
             matchType: msg.matchType || prev.matchType,
-            seats: msg.seats || prev.seats,
-            mySeatIndex: net.mySeatIndex,
+            seats: nextSeats ?? prev.seats,
+            mySeatIndex: myIdx >= 0 ? myIdx : 0,
           }));
         } else if (msg.type === 'ROOM_CLOSED') {
           setNetworkStatus('error');
@@ -318,17 +415,30 @@ function MainApp() {
           msg.type === 'DEAL_HAND_MULTI'
         ) {
           if (msg.type === 'START_MATCH_MULTI') {
+            const myIdx = msg.seats.find(s => s.peerId === net.myPeerId)?.seatIndex ?? net.mySeatIndex;
             setConfig(prev => ({
               ...prev,
+              mode: 'online',
               matchType: msg.matchType,
               goal: msg.goal,
               withFlor: msg.withFlor,
-              seats: msg.seats,
-              mySeatIndex: net.mySeatIndex,
+              seats: [...msg.seats],
+              mySeatIndex: myIdx >= 0 ? myIdx : 0,
             }));
-          }
-          if (msg.type === 'START_ROUND' || msg.type === 'START_ROUND_MULTI' || msg.type === 'DEAL_HAND_MULTI') {
+          } else if (msg.type === 'START_ROUND') {
             setPendingRoundData(msg);
+          } else if (msg.type === 'DEAL_HAND_MULTI') {
+            const targetIdx = net.mySeatIndex >= 0 ? net.mySeatIndex : 1;
+            if (msg.targetPeerId === net.myPeerId || msg.targetSeat === targetIdx) {
+              setPendingRoundData((prev: any) => ({ ...(prev || {}), ...msg }));
+            }
+          } else if (msg.type === 'START_ROUND_MULTI') {
+            setPendingRoundData((prev: any) => ({
+              ...(prev || {}),
+              type: 'START_ROUND_MULTI',
+              manoSeat: msg.manoSeat,
+              roundNum: msg.roundNum,
+            }));
           }
           setView('game');
         }
@@ -336,15 +446,18 @@ function MainApp() {
     });
 
     networkRef.current = net;
-    net.joinRoom(codeToJoin, guestPlayerName);
+    net.joinRoom(cleanCode, guestPlayerName);
 
-    setConfig(prev => ({
-      ...prev,
+    setConfig({
+      goal: 15,
+      withFlor: false,
       mode: 'online',
+      matchType: '1v1',
       playerName: guestPlayerName,
       opponentName: 'Anfitrión',
-      mySeatIndex: net.mySeatIndex,
-    }));
+      seats: [],
+      mySeatIndex: 0,
+    });
 
     setView('lobby');
   };
@@ -358,8 +471,10 @@ function MainApp() {
     }
 
     const botNames = ['Don Florencio', 'El Chajá', 'El Zorro', 'Martín Fierro', 'Don Segundo'];
+    const humanOnlySeats = net.seats.filter(s => !s.isBot);
+    void humanOnlySeats;
     const finalSeats = net.seats.map((s, idx) => {
-      if (s.peerId) return s;
+      if (s.peerId && !s.isBot) return s;
       if (fillWithBots) {
         return {
           seatIndex: idx,
@@ -372,9 +487,15 @@ function MainApp() {
           isBot: true,
         };
       }
-      return s;
+      return {
+        ...s,
+        peerId: '',
+        name: '',
+        isHost: false,
+        isConnected: false,
+        isBot: false,
+      };
     });
-    net.seats = finalSeats;
 
     net.sendMessage({
       type: 'START_MATCH_MULTI',
@@ -389,7 +510,7 @@ function MainApp() {
       ...prev,
       mode: 'online',
       matchType: net.matchType,
-      mySeatIndex: net.mySeatIndex,
+      mySeatIndex: Math.max(0, net.mySeatIndex),
       seats: finalSeats,
     }));
     setView('game');
@@ -458,16 +579,33 @@ function MainApp() {
             if (isHost && roomCode) syncActiveHostedRoom(roomCode, { withFlor: f });
           }}
           onSetMatchType={m => {
-            setConfig(prev => ({ ...prev, matchType: m }));
             networkRef.current?.setRoomConfig(m, config.goal, config.withFlor);
+            const updatedSeats = networkRef.current ? [...networkRef.current.seats] : [];
+            const updatedSeatIdx = networkRef.current ? Math.max(0, networkRef.current.mySeatIndex) : 0;
+            setConfig(prev => ({
+              ...prev,
+              matchType: m,
+              seats: updatedSeats,
+              mySeatIndex: updatedSeatIdx,
+            }));
             if (isHost && roomCode && networkRef.current) {
-              syncActiveHostedRoom(roomCode, { matchType: m, seats: [...networkRef.current.seats] });
+              syncActiveHostedRoom(roomCode, { matchType: m, seats: updatedSeats });
             }
           }}
           onChangeSeat={targetSeat => {
-            networkRef.current?.requestChangeSeat(targetSeat);
-            if (isHost && roomCode && networkRef.current) {
-              syncActiveHostedRoom(roomCode, { seats: [...networkRef.current.seats] });
+            const net = networkRef.current;
+            if (!net) return;
+            net.requestChangeSeat(targetSeat);
+            if (net.isHost) {
+              const updatedSeats = [...net.seats];
+              setConfig(prev => ({
+                ...prev,
+                seats: updatedSeats,
+                mySeatIndex: Math.max(0, net.mySeatIndex),
+              }));
+              if (roomCode) {
+                syncActiveHostedRoom(roomCode, { seats: updatedSeats });
+              }
             }
           }}
           onStartMatch={handleHostStartMatch}
@@ -486,8 +624,15 @@ function MainApp() {
           onExit={() => {
             try { localStorage.removeItem('truco_active_match_1v1'); } catch {}
             setPendingRoundData(null);
-            if (config.mode === 'online' && isHost) {
-              // El anfitrión vuelve a su sala abierta sin cerrarla
+            if (config.mode === 'online' && isHost && networkRef.current) {
+              const net = networkRef.current;
+              net.setMessageCallback(createHostMessageHandler(net, roomCode));
+              setConfig(prev => ({
+                ...prev,
+                seats: [...net.seats],
+                mySeatIndex: Math.max(0, net.mySeatIndex),
+              }));
+              // El anfitrión vuelve a su sala abierta sin cerrarla ni dejar bots
               setView('lobby');
               return;
             }
@@ -495,7 +640,7 @@ function MainApp() {
               networkRef.current?.leaveRoom();
               networkRef.current = null;
             }
-            if (config.mode !== 'online' && hostedRooms.length > 0 && !networkRef.current) {
+            if (config.mode !== 'online' && hostedRooms.length > 0 && !networkRef.current?.isAlive()) {
               connectHostedRoom(hostedRooms[0], false);
             }
             setView('home');
@@ -523,7 +668,9 @@ if (rootEl) {
   const root = createRoot(rootEl);
   root.render(
     <React.StrictMode>
-      <MainApp />
+      <AppErrorBoundary>
+        <MainApp />
+      </AppErrorBoundary>
     </React.StrictMode>
   );
 }
