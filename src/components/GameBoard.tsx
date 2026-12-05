@@ -2579,12 +2579,13 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     const isTurn = currentTurnSeat === seatIdx;
     const isMano = manoSeat === seatIdx;
     const cardsCount = multiHands[seatIdx]?.length ?? 3;
-    const isTeammate = seat.team === 0;
+    const isMySide = seat.team === myTeam;
+    const sideClass = isMySide ? 'side-my-team' : 'side-opp-team';
 
     return (
       <div
         key={seatIdx}
-        className={`seat-station seat-${orientation} team-${seat.team} ${isTurn ? 'current-turn' : ''}`}
+        className={`seat-station seat-${orientation} team-${seat.team} ${sideClass} ${isTurn ? 'current-turn' : ''}`}
         aria-label={`${seat.name} ${isTurn ? '(Turno actual)' : ''} ${isMano ? '(Mano)' : ''}`}
       >
         {multiSpeech[seatIdx] && (
@@ -2593,55 +2594,48 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           </div>
         )}
 
-        {/* Profile Card / Badge */}
-        <div className="seat-badge-box">
-          <div className="seat-avatar-wrap">
+        {/* Retrato circular limpio + etiqueta discreta (Estilo POV Mesa de Madera) */}
+        <div className="seat-portrait-stack">
+          <div className={`seat-avatar-wrap ${sideClass}`}>
             <span className="seat-avatar">{seat.avatar}</span>
             {isTurn && <span className="seat-turn-ring-glow" />}
             {isMano && <span className="seat-mano-badge" title="Mano de la ronda">🖐️</span>}
+            <span className="seat-count-chip" title={`${cardsCount} cartas`}>{cardsCount}</span>
           </div>
 
-          <div className="seat-info-col">
-            <div className="seat-name-row">
-              <span className="seat-name">{seat.name}</span>
-              <span className={`seat-count-tag team-${seat.team}`}>{cardsCount}</span>
-            </div>
-            <div className="seat-meta-row">
-              <span className={`seat-team-badge team-${seat.team}`}>
-                {isTeammate ? '🤝 Nosotros' : '⚔️ Ellos'}
-              </span>
-              {isTurn && <span className="seat-turn-pill">🟢 TURNO</span>}
-            </div>
+          <div className={`seat-name-pill ${sideClass}`}>
+            <span className="seat-name">{getShortSeatName(seat.name, seat.isMe)}</span>
+            {isTurn && <span className="seat-turn-dot" aria-hidden="true" />}
           </div>
+
+          {/* Mini abanico de naipes boca abajo delante del jugador sobre la madera */}
+          {cardsCount > 0 && (
+            <div className={`seat-fanned-hand hand-dir-${orientation}`}>
+              {Array.from({ length: cardsCount }).map((_, cIdx) => {
+                let angle = 0;
+                let offset = 0;
+                if (cardsCount === 3) {
+                  angle = cIdx === 0 ? -12 : cIdx === 1 ? 0 : 12;
+                  offset = cIdx === 1 ? -3 : 0;
+                } else if (cardsCount === 2) {
+                  angle = cIdx === 0 ? -8 : 8;
+                }
+                return (
+                  <div
+                    key={cIdx}
+                    className="seat-mini-card-wrapper"
+                    style={{
+                      transform: `rotate(${angle}deg) translateY(${offset}px)`,
+                      zIndex: cIdx + 1,
+                    }}
+                  >
+                    <CardBack small />
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-
-        {/* Fanned Cards held by this player (Naipes boca abajo en perspectiva) */}
-        {cardsCount > 0 && (
-          <div className={`seat-fanned-hand hand-dir-${orientation}`}>
-            {Array.from({ length: cardsCount }).map((_, cIdx) => {
-              let angle = 0;
-              let offset = 0;
-              if (cardsCount === 3) {
-                angle = cIdx === 0 ? -12 : cIdx === 1 ? 0 : 12;
-                offset = cIdx === 1 ? -4 : 0;
-              } else if (cardsCount === 2) {
-                angle = cIdx === 0 ? -8 : 8;
-              }
-              return (
-                <div
-                  key={cIdx}
-                  className="seat-mini-card-wrapper"
-                  style={{
-                    transform: `rotate(${angle}deg) translateY(${offset}px)`,
-                    zIndex: cIdx + 1,
-                  }}
-                >
-                  <CardBack small />
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     );
   };
@@ -2660,26 +2654,27 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     if (!seat) return null;
     const play = currentTrickPlays.find(p => p.seatIndex === seatIdx);
     const isTurn = currentTurnSeat === seatIdx;
+    const isMySide = seat.team === myTeam;
+    const sideClass = isMySide ? 'side-my-team' : 'side-opp-team';
 
     return (
       <div
         key={seatIdx}
-        className={`fixed-trick-slot seat-slot-${seatIdx} team-${seat.team} ${isTurn ? 'is-waiting-turn' : ''} ${play ? 'has-card' : 'empty'}`}
-        title={`Lugar fijo de ${seat.name}`}
+        className={`fixed-trick-slot seat-slot-${seatIdx} team-${seat.team} ${sideClass} ${isTurn ? 'is-waiting-turn' : ''} ${play ? 'has-card' : 'empty'}`}
+        title={`Lugar de ${seat.name}`}
       >
-        <span className={`slot-owner-tag team-${seat.team}`}>
-          {getShortSeatName(seat.name, seat.isMe)}
-        </span>
         <div className="fixed-slot-card-box">
           {play ? (
             <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
           ) : (
-            <div className={`empty-card-placeholder ${isTurn ? 'turn-active' : ''}`}>
-              <span className="placeholder-avatar">{seat.avatar}</span>
+            <div className={`empty-wood-slot ${isTurn ? 'turn-active' : ''}`} aria-hidden="true">
               {isTurn && <span className="placeholder-turn-dot" />}
             </div>
           )}
         </div>
+        <span className={`slot-owner-tag ${sideClass}`}>
+          {getShortSeatName(seat.name, seat.isMe)}
+        </span>
       </div>
     );
   };
@@ -2882,7 +2877,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
           {!isDesktop && (
             <div className="round-info-pill">
-              Baza {currentTrick + 1}/3 • {matchType.toUpperCase()} • {config.goal} pts {trucoLevel !== 'none' && `• ${trucoLevel.toUpperCase()}`}
+              {trucoLevel !== 'none'
+                ? `${trucoLevel.toUpperCase()} • ${matchType.toUpperCase()}`
+                : `${matchType.toUpperCase()} • A ${config.goal}`}
             </div>
           )}
 
@@ -2988,32 +2985,50 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             <div className="table-row-middle">
               {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'left')}
 
-              {/* Cards played in this trick - Lugares Fijos Alineados con Cada Asiento */}
-              <div className="table-center-felt-cards">
-                <div className="turn-flow-ring" aria-hidden="true" />
+              {/* Detalles criollos en los bordes de madera: Mate y Fósforos */}
+              <div className="table-prop-mate" aria-hidden="true">
+                <svg viewBox="0 0 48 56" width="34" height="40">
+                  <line x1="30" y1="4" x2="21" y2="23" stroke="#d4d4d8" strokeWidth="3" strokeLinecap="round" />
+                  <circle cx="31" cy="4" r="2.2" fill="#e5e7eb" />
+                  <ellipse cx="22" cy="46" rx="12" ry="4" fill="rgba(0,0,0,0.42)" />
+                  <path d="M10 26 C10 42, 34 42, 34 26 L31 20 L13 20 Z" fill="#6f3f1d" stroke="#3a1e0a" strokeWidth="2" />
+                  <ellipse cx="22" cy="20" rx="10" ry="3.6" fill="#d4a373" stroke="#966b30" strokeWidth="1.5" />
+                  <ellipse cx="22" cy="20" rx="7.5" ry="2.4" fill="#3f6212" />
+                </svg>
+              </div>
+              <div className="table-prop-fosforos" aria-hidden="true">
+                <svg viewBox="0 0 64 40" width="46" height="28">
+                  <line x1="8" y1="24" x2="34" y2="12" stroke="#eab308" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="34" cy="12" r="2.8" fill="#dc2626" />
+                  <line x1="16" y1="30" x2="46" y2="26" stroke="#fde68a" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="46" cy="26" r="2.8" fill="#b91c1c" />
+                  <line x1="26" y1="14" x2="54" y2="20" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="54" cy="20" r="2.8" fill="#ef4444" />
+                </svg>
+              </div>
 
+              {/* Cards played in this trick - Directo sobre la madera, sin caja oscura */}
+              <div className="table-center-felt-cards">
                 <div className="trick-felt-header">
-                  <span className="trick-felt-badge">
+                  <span className={`trick-felt-badge ${isMyTurn && dealPhase === 'idle' ? 'is-my-turn' : ''}`}>
                     {dealPhase === 'shuffling'
-                      ? '🃏 MEZCLANDO EL MAZO...'
+                      ? '🃏 Mezclando el mazo...'
                       : dealPhase === 'dealing'
-                      ? '🎴 REPARTIENDO NAIPES...'
-                      : `MESA • ${currentTrick + 1}ª BAZA`}
+                      ? '🎴 Repartiendo naipes...'
+                      : isMyTurn
+                      ? `TU TURNO • ${currentTrick + 1}ª Mano`
+                      : `Mesa • ${currentTrick + 1}ª Mano`}
                   </span>
                 </div>
 
                 <div className={`fixed-trick-grid fixed-grid-${matchType}`}>
                   {matchType === '2v2' ? (
-                    <>
-                      <div className="fixed-grid-row">
-                        {renderFixedTrickSlot((mySeatIdx + 3) % 4)}
-                        {renderFixedTrickSlot((mySeatIdx + 2) % 4)}
-                        {renderFixedTrickSlot((mySeatIdx + 1) % 4)}
-                      </div>
-                      <div className="fixed-grid-row">
-                        {renderFixedTrickSlot(mySeatIdx)}
-                      </div>
-                    </>
+                    <div className="fixed-grid-row fixed-row-2v2">
+                      {renderFixedTrickSlot((mySeatIdx + 3) % 4)}
+                      {renderFixedTrickSlot((mySeatIdx + 2) % 4)}
+                      {renderFixedTrickSlot(mySeatIdx)}
+                      {renderFixedTrickSlot((mySeatIdx + 1) % 4)}
+                    </div>
                   ) : (
                     <>
                       <div className="fixed-grid-row">
@@ -3155,8 +3170,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 {isMulti ? (defaultMultiSeats[mySeatIdx]?.name || config.playerName || 'Vos') : (config.playerName || 'Vos')}
               </span>
               {isMulti && (
-                <span className={`seat-team-badge team-${defaultMultiSeats[mySeatIdx]?.team ?? 0}`}>
-                  {defaultMultiSeats[mySeatIdx]?.team === 0 ? '🤝 Nosotros' : '⚔️ Ellos'}
+                <span className="seat-team-badge side-my-team">
+                  🤝 Nosotros
                 </span>
               )}
               {(isMulti ? currentTurnSeat === mySeatIdx : turn === 'player') && (
