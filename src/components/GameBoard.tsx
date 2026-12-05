@@ -2851,15 +2851,18 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           </div>
         </div>
 
+        {/* Center Call Strip (fuera de superficies con perspectiva 3D para fixed full-width) */}
+        {centerBanner && (
+          <div className={`center-call-banner active ${centerBanner.type || ''}`}>
+            <span className="banner-title">{centerBanner.text}</span>
+            {centerBanner.sub && <span className="banner-sub">{centerBanner.sub}</span>}
+          </div>
+        )}
+
         {/* Center Felt / Table Area */}
         {isMulti ? (
-          <div className={`table-felt-multi match-${matchType}`}>
-            {centerBanner && (
-              <div className={`center-call-banner active ${centerBanner.type || ''}`}>
-                <span className="banner-title">{centerBanner.text}</span>
-                {centerBanner.sub && <span className="banner-sub">{centerBanner.sub}</span>}
-              </div>
-            )}
+          <div className="multi-table-stage">
+            <div className={`table-felt-multi match-${matchType}`}>
 
             {/* Mazo que se desplaza: al centro en barajado/reparto, y luego a la izquierda del que empieza / derecha del que mezcló */}
             {(() => {
@@ -2957,6 +2960,13 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
               {renderSeatStation((mySeatIdx + 1) % (matchType === '2v2' ? 4 : 6), 'right')}
             </div>
+            </div>
+
+            <div className="round-table-pedestal" aria-hidden="true">
+              <div className="pedestal-collar" />
+              <div className="pedestal-shaft" />
+              <div className="pedestal-base" />
+            </div>
           </div>
         ) : (
           <>
@@ -2987,12 +2997,6 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             {/* The Round Mahogany Table + Grounded Pedestal (1v1) */}
             <div className="round-table-stage">
               <div className={`felt-center wood-table-felt-inset ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
-                {centerBanner && (
-                <div className={`center-call-banner active ${centerBanner.type || ''}`}>
-                  <span className="banner-title">{centerBanner.text}</span>
-                  {centerBanner.sub && <span className="banner-sub">{centerBanner.sub}</span>}
-                </div>
-              )}
 
               {(dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck) && (
                 <div className="shuffle-stage-pill" aria-live="polite">
