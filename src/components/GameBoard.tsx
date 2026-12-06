@@ -2622,6 +2622,35 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     return clean.split(' ')[0];
   };
 
+  const renderCrossCardSlot = (seatIdx: number, arm: 'top' | 'left' | 'bottom' | 'right') => {
+    const seat = defaultMultiSeats[seatIdx];
+    if (!seat) return null;
+    const play = currentTrickPlays.find(p => p.seatIndex === seatIdx);
+    const isTurn = currentTurnSeat === seatIdx;
+    const isMySide = seat.team === myTeam;
+    const sideClass = isMySide ? 'side-my-team' : 'side-opp-team';
+
+    return (
+      <div
+        key={`${arm}-${seatIdx}`}
+        className={`pov-cross-slot cross-arm-${arm} ${sideClass} ${isTurn ? 'is-turn' : ''} ${play ? 'has-card' : 'is-empty'}`}
+      >
+        <div className="pov-cross-card-frame">
+          {play ? (
+            <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
+          ) : (
+            <div className={`cross-ghost-card ${isTurn ? 'turn-active' : ''}`} aria-hidden="true">
+              {isTurn && <span className="placeholder-turn-dot" />}
+            </div>
+          )}
+        </div>
+        <span className={`slot-owner-tag ${sideClass}`}>
+          {getShortSeatName(seat.name, seat.isMe)}
+        </span>
+      </div>
+    );
+  };
+
   const renderPlayedCardOnWood = (play: {
     seatIndex: number;
     team: 0 | 1;
@@ -2980,12 +3009,22 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   </svg>
                 </div>
 
-                {/* Cartas jugadas directo sobre la madera limpia (sin cajas vacías) */}
+                {/* Cartas jugadas directo sobre la madera limpia (en 2v2 en forma de cruz) */}
                 <div className="table-center-felt-cards pov-center-cards">
-                  {currentTrickPlays.length > 0 && (
-                    <div className={`pov-played-cards-strip ${matchType === '3v3' && currentTrickPlays.length > 3 ? 'is-wide' : ''}`}>
-                      {currentTrickPlays.map((play, idx) => renderPlayedCardOnWood(play, idx))}
+                  {matchType === '2v2' ? (
+                    <div className="pov-cross-board" aria-label="Cartas de la mano en cruz">
+                      {renderCrossCardSlot((mySeatIdx + 2) % 4, 'top')}
+                      {renderCrossCardSlot((mySeatIdx + 3) % 4, 'left')}
+                      <div className="pov-cross-center-spacer" aria-hidden="true" />
+                      {renderCrossCardSlot((mySeatIdx + 1) % 4, 'right')}
+                      {renderCrossCardSlot(mySeatIdx, 'bottom')}
                     </div>
+                  ) : (
+                    currentTrickPlays.length > 0 && (
+                      <div className={`pov-played-cards-strip ${currentTrickPlays.length > 3 ? 'is-wide' : ''}`}>
+                        {currentTrickPlays.map((play, idx) => renderPlayedCardOnWood(play, idx))}
+                      </div>
+                    )
                   )}
 
                   <div className="trick-felt-header">
