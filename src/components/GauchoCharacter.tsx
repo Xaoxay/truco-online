@@ -289,3 +289,54 @@ export function GauchoBust({
     </div>
   );
 }
+
+/** Retrato mini ilustrado de Seña del Truco en estilo Gaucho */
+export function GauchoSenaFace({ kind }: { kind: 'guino' | 'ceja' | 'beso' | 'boca' }) {
+  return (
+    <svg viewBox="0 0 64 56" className="gaucho-sena-face-svg" aria-hidden="true">
+      {/* Pañuelo y cuello */}
+      <path d="M12 56 C14 44, 50 44, 52 56 Z" fill={kind === 'ceja' ? '#4338ca' : kind === 'beso' ? '#0f766e' : kind === 'boca' ? '#b45309' : '#991b1b'} />
+      {/* Cabeza */}
+      <ellipse cx="32" cy="30" rx="14" ry="15" fill="#e6b08a" stroke="#2c1608" strokeWidth="1.8" />
+      {/* Sombrero criollo */}
+      <ellipse cx="32" cy="18" rx="22" ry="4.8" fill={kind === 'guino' ? '#5c3419' : kind === 'ceja' ? '#475569' : kind === 'beso' ? '#7c2d12' : '#78350f'} stroke="#231207" strokeWidth="1.6" />
+      <path d="M20 18 L22 7 C26 5, 38 5, 42 7 L44 18 Z" fill={kind === 'guino' ? '#5c3419' : kind === 'ceja' ? '#475569' : kind === 'beso' ? '#7c2d12' : '#78350f'} stroke="#231207" strokeWidth="1.6" />
+
+      {/* Cejas y ojos según la seña */}
+      {kind === 'guino' && (
+        <>
+          <path d="M22 26 Q26 24 29 26" stroke="#1c1108" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          <path d="M35 27 Q39 30 43 27" stroke="#1c1108" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          <circle cx="26" cy="29" r="2.2" fill="#1c1108" />
+          <path d="M26 37 Q32 41 38 37" stroke="#6b2b18" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <circle cx="47" cy="23" r="4" fill="#ef4444" />
+        </>
+      )}
+      {kind === 'ceja' && (
+        <>
+          <path d="M21 24 Q25 19 29 24" stroke="#1c1108" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <path d="M35 26 L42 26" stroke="#1c1108" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <circle cx="25.5" cy="29" r="2.2" fill="#1c1108" />
+          <circle cx="38.5" cy="29" r="2.2" fill="#1c1108" />
+          <path d="M27 38 L37 37" stroke="#6b2b18" strokeWidth="2" fill="none" strokeLinecap="round" />
+        </>
+      )}
+      {kind === 'beso' && (
+        <>
+          <path d="M22 25 L29 26 M35 26 L42 25" stroke="#1c1108" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="25.5" cy="29" r="2.1" fill="#1c1108" />
+          <circle cx="38.5" cy="29" r="2.1" fill="#1c1108" />
+          <circle cx="32" cy="38" r="2.8" fill="#9f1239" stroke="#4c0519" strokeWidth="1.2" />
+        </>
+      )}
+      {kind === 'boca' && (
+        <>
+          <path d="M22 24 L29 25 M35 25 L42 24" stroke="#1c1108" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="25.5" cy="29" r="2.2" fill="#1c1108" />
+          <circle cx="38.5" cy="29" r="2.2" fill="#1c1108" />
+          <ellipse cx="36" cy="38" rx="4.2" ry="3.2" fill="#3f1010" stroke="#1c1108" strokeWidth="1.2" />
+        </>
+      )}
+    </svg>
+  );
+}

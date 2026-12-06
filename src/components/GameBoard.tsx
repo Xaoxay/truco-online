@@ -3,7 +3,7 @@ import type { Card as CardType, PlayerId, TrucoLevel, EnvidoType, RoomConfig, Ro
 import { otherPlayer } from '../engine/types';
 import { CardFace, CardBack, getPublicUrl } from './Card';
 import { PlayerHandsHoldingCards, OpponentHandsHoldingCards } from './HandsHoldingCards';
-import { GauchoBust } from './GauchoCharacter';
+import { GauchoBust, GauchoSenaFace } from './GauchoCharacter';
 import { TableDeck, CutModal } from './TableDeck';
 import ScoreSheet, { PhaseDisplay, MiniHeaderFosforos } from './ScoreSheet';
 import {
@@ -169,6 +169,14 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   }[]) => { currentTrickPlaysRef.current = v; setCurrentTrickPlaysState(v); };
   const [, setMultiTrickWinnersState] = useState<(0 | 1 | 'tie')[]>([]);
   const setMultiTrickWinners = (v: (0 | 1 | 'tie')[]) => { multiWinnersRef.current = v; setMultiTrickWinnersState(v); };
+  const [roundPlaysBySeat, setRoundPlaysBySeat] = useState<Record<number, CardType[]>>({});
+  const appendRoundPlay = (seatIdx: number, card: CardType) => {
+    setRoundPlaysBySeat(prev => {
+      const existing = prev[seatIdx] || [];
+      if (existing.some(c => c.id === card.id)) return prev;
+      return { ...prev, [seatIdx]: [...existing, card] };
+    });
+  };
 
   // Score state
   const [scorePlayer, setScorePlayerState] = useState(0);
@@ -834,6 +842,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     clearRoundTimers();
     setTricks(emptyTricks());
     setCurrentTrick(0);
+    setRoundPlaysBySeat({});
     setPendingCall(null);
     setTrucoLevel('none');
     setTrucoCaller(null);
@@ -1144,6 +1153,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     };
     const updatedPlays = [...livePlays, play];
     setCurrentTrickPlays(updatedPlays);
+    appendRoundPlay(seatIdx, card);
     setFirstCardPlayed(true);
 
     if (config.mode === 'online' && network && network.isHost) {
@@ -1585,6 +1595,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         };
         const updatedPlays = [...currentTrickPlaysRef.current, play];
         setCurrentTrickPlays(updatedPlays);
+        appendRoundPlay(msg.seatIndex, msg.card);
 
         const updatedHands = multiHandsRef.current.map((h, i) =>
           i === msg.seatIndex ? (h.length > 0 ? h.slice(1) : h) : [...h]
@@ -1784,6 +1795,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       };
       const updatedPlays = [...currentTrickPlaysRef.current, play];
       setCurrentTrickPlays(updatedPlays);
+      appendRoundPlay(mySeatIdx, card);
 
       if (config.mode === 'online' && network) {
         network.sendMessage({
@@ -2588,6 +2600,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
   };
 
+  const handleCycleHandOrder = () => {
+    if (playerHand.length < 2) return;
+    soundButton();
+    setPlayerHand([...playerHand.slice(1), playerHand[0]]);
+  };
+
   const renderSeatStation = (
     seatIdx: number,
     orientation: 'top' | 'left' | 'right' | 'top-left' | 'top-right' = 'top'
@@ -2644,10 +2662,34 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     return clean.split(' ')[0];
   };
 
+  const renderCardStack = (cards: CardType[], keyPrefix: string) => {
+    if (cards.length === 0) return null;
+    return (
+      <div className={`table-card-stack stack-count-${Math.min(cards.length, 3)}`}>
+        {cards.map((c, cIdx) => (
+          <div
+            key={`${keyPrefix}-${c.id}-${cIdx}`}
+            className="table-stack-card-wrap"
+            style={{ zIndex: cIdx + 1 }}
+          >
+            <CardFace card={c} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderCrossCardSlot = (seatIdx: number, arm: 'top' | 'left' | 'bottom' | 'right') => {
     const seat = defaultMultiSeats[seatIdx];
     if (!seat) return null;
-    const play = currentTrickPlays.find(p => p.seatIndex === seatIdx);
+    const roundCards = roundPlaysBySeat[seatIdx] || [];
+    const currentPlay = currentTrickPlays.find(p => p.seatIndex === seatIdx);
+    const cards =
+      roundCards.length > 0
+        ? roundCards
+        : currentPlay
+        ? [currentPlay.card]
+        : [];
     const isTurn = currentTurnSeat === seatIdx;
     const isMySide = seat.team === myTeam;
     const sideClass = isMySide ? 'side-my-team' : 'side-opp-team';
@@ -2655,11 +2697,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     return (
       <div
         key={`${arm}-${seatIdx}`}
-        className={`pov-cross-slot cross-arm-${arm} ${sideClass} ${isTurn ? 'is-turn' : ''} ${play ? 'has-card' : 'is-empty'}`}
+        className={`pov-cross-slot cross-arm-${arm} ${sideClass} ${isTurn ? 'is-turn' : ''} ${cards.length > 0 ? 'has-card' : 'is-empty'}`}
       >
         <div className="pov-cross-card-frame">
-          {play ? (
-            <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
+          {cards.length > 0 ? (
+            renderCardStack(cards, `cross-${arm}-${seatIdx}`)
           ) : (
             <div className="cross-ghost-card mobile-invisible-ghost" aria-hidden="true" />
           )}
@@ -2962,19 +3004,26 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         {/* Unified Perspective Wooden Table Stage (2v2 / 3v3 vs 1v1 en PC y Móvil) */}
         {isMulti ? (
           <div className={`multi-table-stage pov-stage pov-${matchType}`}>
-            {/* Asiento superior en la cabecera de la mesa */}
+            {/* Asientos superiores: en 2v2 esquina izq (+3) y esquina der (+2); en 3v3 centro (+3) */}
             <div className="pov-top-seats">
-              {matchType === '2v2'
-                ? renderSeatStation((mySeatIdx + 2) % 4, 'top')
-                : renderSeatStation((mySeatIdx + 3) % 6, 'top')}
+              {matchType === '2v2' ? (
+                <>
+                  {renderSeatStation((mySeatIdx + 3) % 4, 'top-left')}
+                  {renderSeatStation((mySeatIdx + 2) % 4, 'top-right')}
+                </>
+              ) : (
+                renderSeatStation((mySeatIdx + 3) % 6, 'top')
+              )}
             </div>
 
-            {/* Zona central: Gauchos laterales + Mesa trapezoidal de tablas con cartas */}
+            {/* Zona central: Gauchos laterales + Mesa de roble en ángulo 3D con pilas de cartas por mano */}
             <div className="pov-table-middle-band">
-              <div className="pov-side-seat pov-side-left">
-                {matchType === '3v3' && renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
-                {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'left')}
-              </div>
+              {matchType === '3v3' && (
+                <div className="pov-side-seat pov-side-left">
+                  {renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
+                  {renderSeatStation((mySeatIdx + 5) % 6, 'left')}
+                </div>
+              )}
 
               <div className={`table-felt-multi pov-wooden-table match-${matchType}`}>
                 <div
@@ -3017,8 +3066,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   </div>
                 )}
 
-                {/* Cartas sobre madera limpia (en 2v2 en cruz +; en 3v3 en 6 lugares naturales) */}
-                <div className="table-center-felt-cards pov-center-cards">
+                {/* Plano 3D inclinado idéntico al de la mesa con TODAS las cartas jugadas ronda tras ronda */}
+                <div className="table-center-felt-cards pov-center-cards table-cards-3d-plane">
                   {matchType === '2v2' ? (
                     <div className="pov-cross-board" aria-label="Cartas de la mano en cruz">
                       {renderCrossCardSlot((mySeatIdx + 2) % 4, 'top')}
@@ -3037,17 +3086,24 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                         mySeatIdx,
                         (mySeatIdx + 1) % 6,
                       ].map((sIdx, cellIdx) => {
-                        const play = currentTrickPlays.find(p => p.seatIndex === sIdx);
+                        const roundCards = roundPlaysBySeat[sIdx] || [];
+                        const currentPlay = currentTrickPlays.find(p => p.seatIndex === sIdx);
+                        const cards =
+                          roundCards.length > 0
+                            ? roundCards
+                            : currentPlay
+                            ? [currentPlay.card]
+                            : [];
                         const seat = defaultMultiSeats[sIdx];
                         const isMySide = seat ? seat.team === myTeam : sIdx % 2 === 0;
                         return (
                           <div
                             key={`m33-cell-${sIdx}`}
-                            className={`mobile-3v3-card-cell cell-pos-${cellIdx} ${play ? 'has-card' : 'is-empty'} ${isMySide ? 'side-my-team' : 'side-opp-team'}`}
+                            className={`mobile-3v3-card-cell cell-pos-${cellIdx} ${cards.length > 0 ? 'has-card' : 'is-empty'} ${isMySide ? 'side-my-team' : 'side-opp-team'}`}
                           >
-                            {play && (
+                            {cards.length > 0 && (
                               <div className="pov-played-card-frame">
-                                <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
+                                {renderCardStack(cards, `m33-${sIdx}`)}
                               </div>
                             )}
                           </div>
@@ -3134,19 +3190,21 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 </div>
               )}
 
-              <div className="table-center-layout">
-                <div className="trick-slots-container">
-                  {tricks.map((trick, idx) => (
-                    <div key={idx} className={`trick-column ${trick.winner ? `trick-won-${trick.winner}` : ''}`}>
-                      <div className={`trick-slot-opp ${trick.winner === 'opponent' ? 'slot-winner' : ''} ${!trick.oppCard ? 'is-empty-wood' : ''}`}>
-                        {trick.oppCard && <CardFace card={trick.oppCard} small={!isDesktop} disabled className="table-played-card" />}
+              <div className="table-center-layout table-cards-3d-plane">
+                {(() => {
+                  const oppPlayed = tricks.map(t => t.oppCard).filter(Boolean) as CardType[];
+                  const myPlayed = tricks.map(t => t.playerCard).filter(Boolean) as CardType[];
+                  return (
+                    <div className="onevone-stacked-board">
+                      <div className="onevone-stack-row is-opp">
+                        {renderCardStack(oppPlayed, '1v1-opp')}
                       </div>
-                      <div className={`trick-slot-me ${trick.winner === 'player' ? 'slot-winner' : ''} ${!trick.playerCard ? 'is-empty-wood' : ''}`}>
-                        {trick.playerCard && <CardFace card={trick.playerCard} small={!isDesktop} disabled className="table-played-card" />}
+                      <div className="onevone-stack-row is-me">
+                        {renderCardStack(myPlayed, '1v1-me')}
                       </div>
                     </div>
-                  ))}
-                </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -3180,6 +3238,22 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   mobileChip
                   chipAlign="center"
                 />
+                {playerHand.length >= 2 && (
+                  <button
+                    type="button"
+                    className="btn-cycle-hand-order"
+                    onClick={handleCycleHandOrder}
+                    title="Ordenar tus cartas"
+                    aria-label="Ordenar tus cartas"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17 2l4 4-4 4" />
+                      <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                      <path d="M7 22l-4-4 4-4" />
+                      <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                    </svg>
+                  </button>
+                )}
               </div>
 
               <PlayerHandsHoldingCards
@@ -3191,24 +3265,77 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
               <div className="mobile-senas-trigger-wrap">
                 {mobileSenasOpen && (
-                  <div className="mobile-senas-popover" role="toolbar" aria-label="Gestos y señas del Truco">
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('😉')} title="Guiño (1 Espada)">😉</button>
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('🤨')} title="Ceja (1 Basto)">🤨</button>
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('😗')} title="Beso (7 Espada)">😗</button>
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('😮')} title="Boca (7 Oro)">😮</button>
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('😬')} title="Morder labio (Tres)">😬</button>
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('😲')} title="Hombros (Dos)">😲</button>
-                    <button type="button" className="btn-sena-gesture" onClick={() => handleSendSena('😴')} title="Ojos cerrados (Ciegas)">😴</button>
+                  <div className="blytz-gestos-panel" role="toolbar" aria-label="Gestos y señas del Truco">
+                    {/* Fila superior: Reacciones rápidas */}
+                    <div className="gestos-reactions-bar">
+                      {['😀', '😡', '😢', '😉', '🤔', '😱', '❤️', '⏱️', '👏'].map(em => (
+                        <button
+                          key={em}
+                          type="button"
+                          className="btn-reaction-emoji"
+                          onClick={() => handleSendSena(em)}
+                          title={`Enviar ${em}`}
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Caja inferior: Señas ilustradas de Truco + símbolos */}
+                    <div className="gestos-senas-box">
+                      <div className="gestos-senas-faces-row">
+                        <button type="button" className="btn-sena-face-card" onClick={() => handleSendSena('😉')} title="Guiño (Ancho de Espada)">
+                          <GauchoSenaFace kind="guino" />
+                          <span>Guiño</span>
+                        </button>
+                        <button type="button" className="btn-sena-face-card" onClick={() => handleSendSena('🤨')} title="Ceja (Ancho de Basto)">
+                          <GauchoSenaFace kind="ceja" />
+                          <span>Ceja</span>
+                        </button>
+                        <button type="button" className="btn-sena-face-card" onClick={() => handleSendSena('😗')} title="Beso (7 de Espada)">
+                          <GauchoSenaFace kind="beso" />
+                          <span>Beso</span>
+                        </button>
+                        <button type="button" className="btn-sena-face-card" onClick={() => handleSendSena('😮')} title="Boca (7 de Oro)">
+                          <GauchoSenaFace kind="boca" />
+                          <span>Boca</span>
+                        </button>
+                      </div>
+
+                      <div className="gestos-senas-signs-row">
+                        <button type="button" className="btn-sena-sign-card" onClick={() => handleSendSena('😬')} title="Morder labio (Tres)">
+                          <span className="sena-sign-num">3</span>
+                          <span>Tres</span>
+                        </button>
+                        <button type="button" className="btn-sena-sign-card" onClick={() => handleSendSena('😲')} title="Hombros (Dos)">
+                          <span className="sena-sign-num">2</span>
+                          <span>Dos</span>
+                        </button>
+                        <button type="button" className="btn-sena-sign-card" onClick={() => handleSendSena('😴')} title="Ojos cerrados (Ciegas / Malas)">
+                          <span className="sena-sign-num">✕</span>
+                          <span>Ciego</span>
+                        </button>
+                        <button type="button" className="btn-sena-sign-card" onClick={() => handleSendSena('👍')} title="Tengo juego / Buena">
+                          <span className="sena-sign-num">⚔️</span>
+                          <span>Voy</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
                 <button
                   type="button"
                   className={`mobile-senas-toggle ${mobileSenasOpen ? 'is-open' : ''}`}
                   onClick={() => setMobileSenasOpen(prev => !prev)}
-                  aria-label="Señas"
-                  title="Enviar seña o gesto"
+                  aria-label="Gestos y señas"
+                  title="Enviar gesto o seña"
                 >
-                  😉
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                    <circle cx="9.5" cy="11.5" r="0.8" fill="currentColor" />
+                    <circle cx="12.5" cy="11.5" r="0.8" fill="currentColor" />
+                    <circle cx="15.5" cy="11.5" r="0.8" fill="currentColor" />
+                  </svg>
                 </button>
               </div>
             </div>
