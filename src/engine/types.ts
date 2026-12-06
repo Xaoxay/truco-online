@@ -142,6 +142,19 @@ export interface HostedRoomSummary {
   createdAt: number;
 }
 
+export interface PublicRoomListing {
+  roomCode: string;
+  hostName: string;
+  hostPeerId: string;
+  matchType: MatchType;
+  goal: 15 | 30;
+  withFlor: boolean;
+  playerCount: number;
+  maxPlayers: number;
+  status: 'waiting' | 'playing';
+  updatedAt: number;
+}
+
 export function otherPlayer(p: PlayerId): PlayerId {
   return p === 'player' ? 'opponent' : 'player';
 }

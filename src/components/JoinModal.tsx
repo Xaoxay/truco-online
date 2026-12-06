@@ -41,7 +41,7 @@ export default function JoinModal({ open, onClose, onJoin, initialCode = '' }: J
         if (match && match[1]) {
           setCode(match[1].toUpperCase());
         } else {
-          setCode(text.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8));
+          setCode(text.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
         }
       }
     } catch {
@@ -49,7 +49,7 @@ export default function JoinModal({ open, onClose, onJoin, initialCode = '' }: J
       const manual = prompt('Pegá acá el código o link de la sala:');
       if (manual) {
         const match = manual.match(/[?&]room=([A-Z0-9]+)/i);
-        setCode(match ? match[1].toUpperCase() : manual.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8));
+        setCode(match ? match[1].toUpperCase() : manual.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10));
       }
     }
   };
@@ -117,8 +117,8 @@ export default function JoinModal({ open, onClose, onJoin, initialCode = '' }: J
                 spellCheck="false"
                 value={code}
                 onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                placeholder="Ej: TRU74"
-                maxLength={8}
+                placeholder="Ej: TRU7K4P"
+                maxLength={10}
                 className="input-native-room-code"
               />
               <button

@@ -5,6 +5,7 @@ import HomeScreen from './components/HomeScreen';
 import GameBoard from './components/GameBoard';
 import OnlineLobby from './components/OnlineLobby';
 import JoinModal from './components/JoinModal';
+import RoomsModal from './components/RoomsModal';
 import ClassicAnotador from './components/ClassicAnotador';
 import { TrucoNetwork, type NetworkStatus, type NetworkMessage } from './engine/network';
 import type { RoomConfig, HostedRoomSummary } from './engine/types';
@@ -121,6 +122,8 @@ function MainApp() {
   const [networkStatusInfo, setNetworkStatusInfo] = useState('');
   const [peerName, setPeerName] = useState<string | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
+  const [roomsModalOpen, setRoomsModalOpen] = useState(false);
+  const [roomNotice, setRoomNotice] = useState<string | null>(null);
   const [initialRoomCode, setInitialRoomCode] = useState('');
   const [pendingRoundData, setPendingRoundData] = useState<any>(null);
   const checkDesktopViewport = () =>
@@ -290,8 +293,15 @@ function MainApp() {
   // ─── Host Creates Online Room ──────────────────────────────────
   const handleCreateOnlineRoom = (hostPlayerName: string) => {
     try { localStorage.removeItem('truco_active_match_1v1'); } catch {}
-    const randomSuffix = Math.floor(100 + Math.random() * 900);
-    const code = `TRU${randomSuffix}`;
+    setRoomNotice(null);
+    setRoomsModalOpen(false);
+    setJoinModalOpen(false);
+    const chars = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    let suffix = '';
+    for (let i = 0; i < 4; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const code = `TRU${suffix}`;
     const hostPeerId = 'p_' + Math.random().toString(36).slice(2, 9);
     const summary: HostedRoomSummary = {
       roomCode: code,
@@ -309,6 +319,9 @@ function MainApp() {
   };
 
   const handleOpenHostedRoom = (targetCode: string) => {
+    setRoomNotice(null);
+    setRoomsModalOpen(false);
+    setJoinModalOpen(false);
     const found = hostedRooms.find(r => r.roomCode === targetCode);
     if (!found) return;
     if (
@@ -319,6 +332,8 @@ function MainApp() {
     ) {
       const net = networkRef.current;
       net.setMessageCallback(createHostMessageHandler(net, targetCode));
+      net.setMatchInProgress(false);
+      net.broadcastRoomState();
       setRoomCode(targetCode);
       setIsHost(true);
       setPendingRoundData(null);
@@ -361,10 +376,20 @@ function MainApp() {
   const handleJoinOnlineRoom = (codeToJoin: string, guestPlayerName: string) => {
     try { localStorage.removeItem('truco_active_match_1v1'); } catch {}
     const cleanCode = codeToJoin.toUpperCase().trim();
+    setRoomNotice(null);
+    setRoomsModalOpen(false);
+    setJoinModalOpen(false);
+
+    if (hostedRooms.some(r => r.roomCode === cleanCode)) {
+      handleOpenHostedRoom(cleanCode);
+      return;
+    }
+
+    networkRef.current?.destroy();
+    networkRef.current = null;
     setRoomCode(cleanCode);
     setIsHost(false);
     setPeerName(null);
-    setJoinModalOpen(false);
     setPendingRoundData(null);
 
     const net = new TrucoNetwork({
@@ -402,10 +427,16 @@ function MainApp() {
           }));
         } else if (msg.type === 'ROOM_CLOSED') {
           setNetworkStatus('error');
-          setNetworkStatusInfo(msg.reason || 'El creador cerró esta sala.');
+          const reason = msg.reason || 'El creador cerró esta sala.';
+          setNetworkStatusInfo(reason);
+          setRoomNotice(reason);
           net.destroy();
-          networkRef.current = null;
+          if (networkRef.current === net) {
+            networkRef.current = null;
+          }
           setPendingRoundData(null);
+          setRoomCode('');
+          setPeerName(null);
           setView('home');
         } else if (
           msg.type === 'START_MATCH_MULTI' ||
@@ -428,8 +459,8 @@ function MainApp() {
           } else if (msg.type === 'START_ROUND') {
             setPendingRoundData(msg);
           } else if (msg.type === 'DEAL_HAND_MULTI') {
-            const targetIdx = net.mySeatIndex >= 0 ? net.mySeatIndex : 1;
-            if (msg.targetPeerId === net.myPeerId || msg.targetSeat === targetIdx) {
+            const targetIdx = net.mySeatIndex;
+            if (msg.targetPeerId === net.myPeerId || (targetIdx >= 0 && msg.targetSeat === targetIdx)) {
               setPendingRoundData((prev: any) => ({ ...(prev || {}), ...msg }));
             }
           } else if (msg.type === 'START_ROUND_MULTI') {
@@ -470,9 +501,8 @@ function MainApp() {
       return;
     }
 
+    net.setMatchInProgress(true);
     const botNames = ['Don Florencio', 'El Chajá', 'El Zorro', 'Martín Fierro', 'Don Segundo'];
-    const humanOnlySeats = net.seats.filter(s => !s.isBot);
-    void humanOnlySeats;
     const finalSeats = net.seats.map((s, idx) => {
       if (s.peerId && !s.isBot) return s;
       if (fillWithBots) {
@@ -522,6 +552,7 @@ function MainApp() {
     networkRef.current?.destroy();
     networkRef.current = null;
     setPendingRoundData(null);
+    setRoomNotice(null);
     setConfig(newConfig);
     setView('game');
   };
@@ -529,12 +560,16 @@ function MainApp() {
   const handleCancelOnline = () => {
     if (isHost) {
       // El creador vuelve al menú dejando su sala abierta y conectada
+      networkRef.current?.setMatchInProgress(false);
       setView('home');
       return;
     }
     networkRef.current?.leaveRoom();
     networkRef.current = null;
     setPendingRoundData(null);
+    setRoomCode('');
+    setPeerName(null);
+    setNetworkStatus('disconnected');
     setView('home');
   };
 
@@ -544,11 +579,14 @@ function MainApp() {
         <HomeScreen
           onStartGame={handleStartGame}
           onCreateOnlineRoom={handleCreateOnlineRoom}
+          onOpenRoomsModal={() => setRoomsModalOpen(true)}
           onOpenJoinModal={() => setJoinModalOpen(true)}
           onOpenAnotador={() => setView('anotador')}
           hostedRooms={hostedRooms}
           onOpenHostedRoom={handleOpenHostedRoom}
           onCloseHostedRoom={handleCloseHostedRoom}
+          roomNotice={roomNotice}
+          onDismissRoomNotice={() => setRoomNotice(null)}
           isDesktop={desktopLayout}
           onToggleDesktop={canUseDesktop ? toggleDesktop : undefined}
         />
@@ -627,6 +665,8 @@ function MainApp() {
             if (config.mode === 'online' && isHost && networkRef.current) {
               const net = networkRef.current;
               net.setMessageCallback(createHostMessageHandler(net, roomCode));
+              net.setMatchInProgress(false);
+              net.broadcastRoomState();
               setConfig(prev => ({
                 ...prev,
                 seats: [...net.seats],
@@ -639,6 +679,9 @@ function MainApp() {
             if (config.mode === 'online' && !isHost) {
               networkRef.current?.leaveRoom();
               networkRef.current = null;
+              setRoomCode('');
+              setPeerName(null);
+              setNetworkStatus('disconnected');
             }
             if (config.mode !== 'online' && hostedRooms.length > 0 && !networkRef.current?.isAlive()) {
               connectHostedRoom(hostedRooms[0], false);
@@ -651,6 +694,16 @@ function MainApp() {
       {view === 'anotador' && (
         <ClassicAnotador onBack={() => setView('home')} />
       )}
+
+      {/* Discover Public Online Rooms Modal */}
+      <RoomsModal
+        open={roomsModalOpen}
+        onClose={() => setRoomsModalOpen(false)}
+        onJoinRoom={handleJoinOnlineRoom}
+        onOpenCodeModal={() => setJoinModalOpen(true)}
+        onCreateRoom={handleCreateOnlineRoom}
+        hostedRoomCodes={hostedRooms.map(r => r.roomCode)}
+      />
 
       {/* Join Room Modal */}
       <JoinModal

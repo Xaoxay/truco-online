@@ -7,11 +7,14 @@ import { CardFace } from './Card';
 interface HomeScreenProps {
   onStartGame: (config: RoomConfig) => void;
   onCreateOnlineRoom: (playerName: string) => void;
+  onOpenRoomsModal: () => void;
   onOpenJoinModal: () => void;
   onOpenAnotador: () => void;
   hostedRooms?: HostedRoomSummary[];
   onOpenHostedRoom?: (roomCode: string) => void;
   onCloseHostedRoom?: (roomCode: string) => void;
+  roomNotice?: string | null;
+  onDismissRoomNotice?: () => void;
   isDesktop?: boolean;
   onToggleDesktop?: () => void;
 }
@@ -19,11 +22,14 @@ interface HomeScreenProps {
 export default function HomeScreen({
   onStartGame,
   onCreateOnlineRoom,
+  onOpenRoomsModal,
   onOpenJoinModal,
   onOpenAnotador,
   hostedRooms = [],
   onOpenHostedRoom,
   onCloseHostedRoom,
+  roomNotice,
+  onDismissRoomNotice,
   isDesktop = false,
   onToggleDesktop,
 }: HomeScreenProps) {
@@ -35,7 +41,7 @@ export default function HomeScreen({
   });
   const [setupModal, setSetupModal] = useState<{
     open: boolean;
-    mode: 'bot' | 'local';
+    mode: 'bot';
     title: string;
   } | null>(null);
 
@@ -76,14 +82,13 @@ export default function HomeScreen({
     soundButton();
     if (!setupModal) return;
 
-    const isBot = setupModal.mode === 'bot';
     onStartGame({
       goal: selectedGoal,
       withFlor,
-      mode: setupModal.mode,
+      mode: 'bot',
       matchType: selectedFormat,
       playerName: playerName.trim() || 'Vos',
-      opponentName: isBot ? 'Don Florencio' : 'Rival',
+      opponentName: 'Don Florencio',
     });
     setSetupModal(null);
   };
@@ -148,6 +153,17 @@ export default function HomeScreen({
 
       {/* Main Menu Grid */}
       <div className="home-menu">
+        {roomNotice && (
+          <div className="home-room-notice" role="status">
+            <span>ℹ️ {roomNotice}</span>
+            {onDismissRoomNotice && (
+              <button type="button" className="btn-dismiss-notice" onClick={onDismissRoomNotice}>
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Persistent Hosted Rooms created by this player */}
         {hostedRooms.length > 0 && (
           <div className="hosted-rooms-box">
@@ -207,7 +223,22 @@ export default function HomeScreen({
 
         {/* 2x2 Grid for Game Modes */}
         <div className="home-menu-grid-2col">
-          {/* Join Online Room */}
+          {/* Discover Public Rooms */}
+          <button
+            className="menu-btn menu-btn-compact"
+            onClick={() => {
+              soundButton();
+              onOpenRoomsModal();
+            }}
+          >
+            <div className="menu-icon">🏟️</div>
+            <div className="menu-text">
+              <strong>Salas Creadas</strong>
+              <span>Ver y unirse</span>
+            </div>
+          </button>
+
+          {/* Join Online Room with Code */}
           <button
             className="menu-btn menu-btn-compact"
             onClick={() => {
@@ -217,8 +248,8 @@ export default function HomeScreen({
           >
             <div className="menu-icon">🔑</div>
             <div className="menu-text">
-              <strong>Unirse a Sala</strong>
-              <span>Con PIN o código</span>
+              <strong>Unirse con Código</strong>
+              <span>Ingresar PIN</span>
             </div>
           </button>
 
@@ -238,25 +269,6 @@ export default function HomeScreen({
             <div className="menu-text">
               <strong>Partida vs Bots</strong>
               <span>1v1, 2v2 o 3v3</span>
-            </div>
-          </button>
-
-          {/* Local Pass and Play */}
-          <button
-            className="menu-btn menu-btn-compact"
-            onClick={() => {
-              soundButton();
-              setSetupModal({
-                open: true,
-                mode: 'local',
-                title: 'Pasa y Juega en este Celular',
-              });
-            }}
-          >
-            <div className="menu-icon">📱</div>
-            <div className="menu-text">
-              <strong>Pasa y Juega</strong>
-              <span>En este celu</span>
             </div>
           </button>
 
@@ -294,7 +306,7 @@ export default function HomeScreen({
         <span>iPhone • Android • PC</span>
       </div>
 
-      {/* Setup Modal for Bots and Pass-and-Play */}
+      {/* Setup Modal for Bots */}
       {setupModal && setupModal.open && (
         <div className="join-modal-overlay" onClick={() => setSetupModal(null)}>
           <div className="join-modal-card" onClick={e => e.stopPropagation()}>

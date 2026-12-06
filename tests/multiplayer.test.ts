@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TrucoNetwork } from '../src/engine/network.ts';
+import { TrucoNetwork, normalizePublicRoomListing } from '../src/engine/network.ts';
 import { dealMultiHands } from '../src/engine/deck.ts';
 import { evaluateTeamTrick, checkTeamRoundWinner } from '../src/engine/rules.ts';
 import { chooseMultiBotCard } from '../src/engine/ai.ts';
@@ -191,4 +191,49 @@ test('TrucoNetwork host seat change updates seats and joinRoom clears stale seat
 
   net.destroy();
   assert.equal(net.isAlive(), false);
+});
+
+test('TrucoNetwork ignores stale retained close events so guests do not unexpectedly leave room', () => {
+  const guest = new TrucoNetwork({ onStatusChange: () => {}, onMessage: () => {} });
+  guest.joinRoom('TRU7K4P', 'Invitado');
+
+  // Stale close from 10 seconds before guest joined must be ignored
+  assert.equal(guest.isFreshCloseEvent({ closedAt: Date.now() - 10_000, byPeerId: 'old_host' }), false);
+
+  // Simulate known host peer and test foreign close rejection
+  (guest as any).activeHostPeerId = 'host_real';
+  assert.equal(guest.isFreshCloseEvent({ closedAt: Date.now() + 100, byPeerId: 'old_host' }), false);
+  assert.equal(guest.isFreshCloseEvent({ closedAt: Date.now() + 100, byPeerId: 'host_real' }), true);
+
+  guest.destroy();
+});
+
+test('PublicRoomListing builds, updates match status, and rejects expired entries', () => {
+  const net = new TrucoNetwork({ onStatusChange: () => {}, onMessage: () => {} });
+  net.createRoom('TRU4X2M', 'Braian', '2v2', 30, true, { peerId: 'host_pub' });
+
+  const initial = net.buildPublicListing();
+  assert.equal(initial.roomCode, 'TRU4X2M');
+  assert.equal(initial.hostName, 'Braian');
+  assert.equal(initial.matchType, '2v2');
+  assert.equal(initial.maxPlayers, 4);
+  assert.equal(initial.playerCount, 1);
+  assert.equal(initial.status, 'waiting');
+  assert.equal(initial.goal, 30);
+  assert.equal(initial.withFlor, true);
+
+  net.setMatchInProgress(true);
+  assert.equal(net.buildPublicListing().status, 'playing');
+
+  // Valid recent listing normalizes cleanly; expired (>95s) returns null
+  assert.ok(normalizePublicRoomListing(net.buildPublicListing()));
+  assert.equal(
+    normalizePublicRoomListing({
+      roomCode: 'TRUOLD1',
+      updatedAt: Date.now() - 120_000,
+    }),
+    null
+  );
+
+  net.destroy();
 });

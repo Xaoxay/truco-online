@@ -424,10 +424,16 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [playerHand, multiHands, turn, currentTurnSeat, isMulti, pendingCall, currentTrick, envidoPlayed, canPlayerCallEnvidoOnTurn, canPlayerCallEnvidoOverTruco, canPlayCard, canCallTrucoOnTurn, trucoLevel, trucoCaller, dealPhase]);
 
-  // Pass & Play curtain state (for local 2-player on same device)
-  const isPassAndPlay = config.mode === 'local' && !isMulti;
-  const [passPlayCurtain, setPassPlayCurtain] = useState(false);
-  const [passPlayFor, setPassPlayFor] = useState<PlayerId>('player');
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
+  const handleRequestExit = () => {
+    soundButton();
+    if (config.mode === 'online' && !matchOverRef.current) {
+      setExitConfirmOpen(true);
+      return;
+    }
+    onExit();
+  };
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -868,6 +874,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   // ─── Multi-Player (2v2 and 3v3) Game Engine ───────────────────
   const guestReceivedHandRef = useRef<CardType[]>([]);
+  const guestReceivedRoundRef = useRef<number>(0);
 
   const startNewRoundMultiGuest = (nextManoSeat: number, myHand: CardType[]) => {
     if (matchOverRef.current) return;
@@ -956,9 +963,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     if (config.mode === 'online' && network && network.isHost) {
       roundNumRef.current += 1;
       for (let s = 1; s < seatCount; s++) {
+        const seatPeerId = config.seats?.[s]?.peerId || network.seats?.[s]?.peerId;
         network.sendMessage({
           type: 'DEAL_HAND_MULTI',
           targetSeat: s,
+          targetPeerId: seatPeerId,
           hand: hands[s],
           manoSeat: nextManoSeat,
           roundNum: roundNumRef.current,
@@ -1329,13 +1338,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         setDealPhase('idle');
         setTurn(nextMano);
 
-        if (isPassAndPlay) {
-          setPassPlayFor(nextMano);
-          setPassPlayCurtain(true);
-        } else {
-          soundWinRound();
-          showToast('¡Nueva mano repartida!');
-        }
+        soundWinRound();
+        showToast('¡Nueva mano repartida!');
 
         // Si el bot es mano, juega primero
         if (config.mode === 'bot' && nextMano === 'opponent') {
@@ -1550,9 +1554,19 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         break;
       }
       case 'DEAL_HAND_MULTI': {
-        if (msg.targetSeat === mySeatIdx) {
+        if (network?.isHost) break;
+        const myId = network?.myPeerId;
+        const isForMe = (msg.targetPeerId && myId)
+          ? msg.targetPeerId === myId
+          : msg.targetSeat === mySeatIdx;
+        if (isForMe) {
           guestReceivedHandRef.current = msg.hand;
-          setPlayerHand(msg.hand);
+          guestReceivedRoundRef.current = msg.roundNum ?? 0;
+          if (lastRoundNumRef.current === (msg.roundNum ?? 0) && initialPlayerHandRef.current.length === 0) {
+            initialPlayerHandRef.current = msg.hand;
+            setInitialPlayerHand(msg.hand);
+            setPlayerHand(msg.hand);
+          }
         }
         break;
       }
@@ -1560,7 +1574,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         if (network?.isHost) break;
         if ((msg.roundNum ?? 0) <= lastRoundNumRef.current) break;
         lastRoundNumRef.current = msg.roundNum;
-        const guestHand = guestReceivedHandRef.current.length > 0 ? guestReceivedHandRef.current : playerHandRef.current;
+        const guestHand = guestReceivedRoundRef.current === msg.roundNum
+          ? guestReceivedHandRef.current
+          : [];
         startNewRoundMultiGuest(msg.manoSeat, guestHand);
         break;
       }
@@ -1695,9 +1711,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           if (isMulti) {
             if (multiInitialHandsRef.current.length === defaultMultiSeats.length) {
               for (let s = 1; s < defaultMultiSeats.length; s++) {
+                const seatPeerId = config.seats?.[s]?.peerId || network.seats?.[s]?.peerId;
                 network.sendMessage({
                   type: 'DEAL_HAND_MULTI',
                   targetSeat: s,
+                  targetPeerId: seatPeerId,
                   hand: multiInitialHandsRef.current[s],
                   manoSeat: manoSeatRef.current,
                   roundNum: roundNumRef.current,
@@ -1849,14 +1867,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       setTurn('opponent');
       if (config.mode === 'bot') {
         later(() => runBotTurn(), 800);
-      } else if (isPassAndPlay) {
-        setPassPlayFor('opponent');
-        setPassPlayCurtain(true);
       }
     }
   };
 
-  /** Carta del rival (bot, red o pasa-y-juega). Devuelve false si se ignoró. */
+  /** Carta del rival (bot o red). Devuelve false si se ignoró. */
   const applyOpponentCard = (card: CardType, trickIdx: number): boolean => {
     if (trickIdx < 0 || trickIdx > 2 || matchOverRef.current || roundEndedRef.current) return false;
     const base = tricksRef.current;
@@ -1871,27 +1886,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       later(() => resolveTrick(tricksRef.current, trickIdx), 400);
     } else {
       setTurn('player');
-      if (isPassAndPlay) {
-        setPassPlayFor('player');
-        setPassPlayCurtain(true);
-      }
     }
     return true;
-  };
-
-  /** Pasa-y-juega: el rival tira una carta de su mano. */
-  const handlePlayCardOpp = (index: number) => {
-    if (!isPassAndPlay || matchOverRef.current || roundEndedRef.current) return;
-    if (turnRef.current !== 'opponent' || pendingCallRef.current !== null || currentTrickRef.current >= 3) return;
-    const trickIdx = currentTrickRef.current;
-    if (tricksRef.current[trickIdx].oppCard !== null) return;
-    const card = oppHandCardsRef.current[index];
-    if (!card) return;
-    const newHand = oppHandCardsRef.current.filter((_, i) => i !== index);
-    setOppHandCards(newHand);
-    setOppCardsCount(newHand.length);
-    soundCardPlay();
-    applyOpponentCard(card, trickIdx);
   };
 
   // ─── Resolve Trick ──────────────────────────────────────────────
@@ -1933,16 +1929,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       const nextLeader: PlayerId = winner === 'tie' ? manoRef.current : winner;
       setTurn(nextLeader);
 
-      if (nextLeader === 'opponent') {
-        if (config.mode === 'bot') {
-          later(() => runBotTurn(), 900);
-        } else if (isPassAndPlay) {
-          setPassPlayFor('opponent');
-          setPassPlayCurtain(true);
-        }
-      } else if (isPassAndPlay && nextLeader === 'player') {
-        setPassPlayFor('player');
-        setPassPlayCurtain(true);
+      if (nextLeader === 'opponent' && config.mode === 'bot') {
+        later(() => runBotTurn(), 900);
       }
     }
   };
@@ -2182,14 +2170,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         }
       } else if (config.mode === 'bot' || isMulti) {
         later(() => botRespondToCall(callType), 1000);
-      } else if (isPassAndPlay) {
-        setPassPlayFor('opponent');
-        setPassPlayCurtain(true);
       }
-    } else if (isPassAndPlay) {
-      triggerOppSpeech(callText, bubbleType);
-      setPassPlayFor('player');
-      setPassPlayCurtain(true);
     }
   };
 
@@ -2227,6 +2208,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           if (isMulti) triggerSeatSpeech(rivalSeatIdx, raiseTxt, 'envido');
           triggerCenterBanner(raiseTxt.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
           setPendingCall({ type: resp, caller: 'opponent' });
+          if (isMulti && config.mode === 'online' && network?.isHost) {
+            network.sendMessage({ type: 'CALL_MULTI', seatIndex: rivalSeatIdx, team: oppTeam, call: resp });
+          }
           return;
         }
       }
@@ -2256,6 +2240,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         setTrucoCaller('player');
         triggerCenterBanner(respTxt.replace(/[¡!]/g, '').toUpperCase(), undefined, 'call-strip', 1350);
         setPendingCall({ type: resp, caller: 'opponent' });
+        if (isMulti && config.mode === 'online' && network?.isHost) {
+          network.sendMessage({ type: 'CALL_MULTI', seatIndex: rivalSeatIdx, team: oppTeam, call: resp });
+        }
       } else {
         handleCallResponse('opponent', resp, callType, respTxt);
       }
@@ -2530,11 +2517,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       triggerCenterBanner('QUIERO', undefined, 'call-strip', 1350);
     }
 
-    // 3. Seguir jugando: el bot retoma su turno / se pasa el celu en modo local
-    if (isPassAndPlay && responder !== turnRef.current) {
-      setPassPlayFor(turnRef.current);
-      setPassPlayCurtain(true);
-    }
+    // 3. Seguir jugando: el bot retoma su turno
     resumeBotIfNeeded();
   };
 
@@ -2890,7 +2873,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             <button
               type="button"
               className="btn-mobile-top-circle"
-              onClick={onExit}
+              onClick={handleRequestExit}
               aria-label="Salir al menú"
               title="Salir al menú"
             >
@@ -2985,7 +2968,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 type="button"
                 role="menuitem"
                 className="mobile-menu-item is-danger"
-                onClick={onExit}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleRequestExit();
+                }}
               >
                 ↩ Salir al menú
               </button>
@@ -3340,8 +3326,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               </div>
             </div>
 
-            {/* Zona flotante sobre el dock: [ ¡Quiero! | No Quiero ], subas, selector de Envido o Pasa y Juega */}
-            {(pendingCall?.caller === 'opponent' || (mobileEnvidoOpen && canPlayerCallEnvido) || (isPassAndPlay && !passPlayCurtain && !matchWinner && (pendingCall?.caller === 'player' || turn === 'opponent'))) && (
+            {/* Zona flotante sobre el dock: [ ¡Quiero! | No Quiero ], subas y selector de Envido */}
+            {(pendingCall?.caller === 'opponent' || (mobileEnvidoOpen && canPlayerCallEnvido)) && (
               <div className="mobile-bottom-floating-zone">
                 {pendingCall && pendingCall.caller === 'opponent' && (
                   <>
@@ -3405,40 +3391,6 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                       Falta
                     </button>
                   </div>
-                )}
-
-                {isPassAndPlay && !passPlayCurtain && !matchWinner && (
-                  pendingCall && pendingCall.caller === 'player' ? (
-                    <div className="mobile-floating-call-pill" role="toolbar" aria-label={`Respuesta de ${config.opponentName}`}>
-                      <button type="button" className="mobile-split-btn is-quiero" onClick={() => handleCallResponse('opponent', 'quiero', pendingCall.type)}>
-                        {config.opponentName}: ¡Quiero!
-                      </button>
-                      <button type="button" className="mobile-split-btn is-no-quiero" onClick={() => handleCallResponse('opponent', 'no_quiero', pendingCall.type)}>
-                        No Quiero
-                      </button>
-                    </div>
-                  ) : pendingCall === null && turn === 'opponent' && (
-                    <div className="mobile-floating-raise-row" role="toolbar" aria-label={`Turno de ${config.opponentName}`}>
-                      <span className="quick-throw-title">{config.opponentName}:</span>
-                      {oppHandCards.map((c, idx) => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          className="btn-mobile-raise-chip"
-                          onClick={() => handlePlayCardOpp(idx)}
-                        >
-                          {c.num} {c.suit === 'espada' ? '⚔️' : c.suit === 'basto' ? '🌿' : c.suit === 'oro' ? '🪙' : '🏆'}
-                        </button>
-                      ))}
-                      {!envidoPlayed && currentTrick === 0 && oppCardsCount === 3 && (
-                        <button type="button" className="btn-mobile-raise-chip is-envido" onClick={() => handlePlayerCall('envido', 'opponent')}>Envido</button>
-                      )}
-                      {trucoLevel === 'none' && (
-                        <button type="button" className="btn-mobile-raise-chip is-truco" onClick={() => handlePlayerCall('truco', 'opponent')}>Truco</button>
-                      )}
-                      <button type="button" className="btn-mobile-raise-chip" onClick={() => handleMazo('opponent')}>Mazo</button>
-                    </div>
-                  )
                 )}
               </div>
             )}
@@ -3563,24 +3515,42 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         </div>
       )}
 
-      {/* Pass & Play Privacy Screen */}
-      {isPassAndPlay && passPlayCurtain && (
-        <div className="pass-play-curtain">
-          <div className="curtain-card">
-            <div className="curtain-icon">📱</div>
-            <h3>Pasale el celular a:</h3>
-            <h2 className="curtain-player-name">
-              {passPlayFor === 'player' ? config.playerName : config.opponentName}
-            </h2>
+      {/* Confirmación para evitar salidas accidentales en partida online */}
+      {exitConfirmOpen && (
+        <div className="pass-play-curtain" onClick={() => setExitConfirmOpen(false)}>
+          <div className="curtain-card exit-confirm-card" onClick={e => e.stopPropagation()}>
+            <div className="curtain-icon">🚪</div>
+            <h3>
+              {network?.isHost ? '¿Volver a la sala?' : '¿Salir de la partida?'}
+            </h3>
             <p className="curtain-warning">
-              (No mires las cartas del rival para jugar limpio)
+              {network?.isHost
+                ? 'Volvés al lobby sin cerrar la sala.'
+                : 'Si salís ahora, dejás tu asiento en la mesa online.'}
             </p>
-            <button
-              className="btn-primary-action full-width"
-              onClick={() => setPassPlayCurtain(false)}
-            >
-              Listo, tengo el celu
-            </button>
+            <div className="exit-confirm-actions">
+              <button
+                type="button"
+                className="btn-primary-action full-width"
+                onClick={() => {
+                  soundButton();
+                  setExitConfirmOpen(false);
+                }}
+              >
+                Seguir jugando
+              </button>
+              <button
+                type="button"
+                className="btn-secondary-action full-width"
+                onClick={() => {
+                  soundButton();
+                  setExitConfirmOpen(false);
+                  onExit();
+                }}
+              >
+                {network?.isHost ? 'Volver al lobby' : 'Salir de la sala'}
+              </button>
+            </div>
           </div>
         </div>
       )}

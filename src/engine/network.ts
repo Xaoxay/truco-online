@@ -1,6 +1,6 @@
 // ─── Truco Criollo Online Network Engine (Multi-Peer Ultra-Resilient WebSocket / MQTT) ──
 import mqtt, { type MqttClient } from 'mqtt';
-import type { Card, MatchType, CallType, RoomSeat } from './types';
+import type { Card, MatchType, CallType, RoomSeat, PublicRoomListing } from './types';
 
 export const DEFAULT_AVATARS = ['🤠', '😎', '🧉', '😼', '🐎', '🎭'];
 
@@ -52,6 +52,8 @@ const BROKERS = [
 ];
 
 const ROOM_PREFIX = 'truco-ar/v4/rooms/';
+const LOBBY_PREFIX = 'truco-ar/v4/lobby/';
+const ROOM_LISTING_TTL_MS = 95_000;
 
 export class TrucoNetwork {
   private client: MqttClient | null = null;
@@ -70,6 +72,7 @@ export class TrucoNetwork {
   private pendingQueue: NetworkMessage[] = [];
   private handshakeTimer: any = null;
   private keepaliveTimer: any = null;
+  private lobbyHeartbeatTimer: any = null;
   private visibilityHandler: (() => void) | null = null;
   public hasHandshakeCompleted: boolean = false;
   private currentBrokerIdx: number = 0;
@@ -78,6 +81,7 @@ export class TrucoNetwork {
   private mySendTopic: string = '';
   private myListenTopic: string = '';
   private metaTopic: string = '';
+  private lobbyTopic: string = '';
   private isSubscribed: boolean = false;
 
   private readonly sessionId: string = Math.random().toString(36).slice(2, 10);
@@ -85,6 +89,9 @@ export class TrucoNetwork {
   private seenSeqs: Set<string> = new Set();
   private everConnected: boolean = false;
   private joinAttempts: number = 0;
+  private joinedAt: number = 0;
+  private activeHostPeerId: string = '';
+  private inMatch: boolean = false;
   private destroyed: boolean = false;
   private closeTimer: any = null;
 
@@ -132,6 +139,76 @@ export class TrucoNetwork {
         } catch {}
       }
     }, 5000);
+  }
+
+  private startLobbyHeartbeat() {
+    this.stopLobbyHeartbeat();
+    if (!this.isHost) return;
+    this.lobbyHeartbeatTimer = setInterval(() => {
+      if (this.isHost && !this.destroyed && this.client?.connected) {
+        this.publishLobbyListing();
+      }
+    }, 25000);
+  }
+
+  private stopLobbyHeartbeat() {
+    if (this.lobbyHeartbeatTimer) {
+      clearInterval(this.lobbyHeartbeatTimer);
+      this.lobbyHeartbeatTimer = null;
+    }
+  }
+
+  public buildPublicListing(): PublicRoomListing {
+    const maxPlayers = this.matchType === '1v1' ? 2 : this.matchType === '2v2' ? 4 : 6;
+    const playerCount = Math.max(1, this.seats.filter(s => Boolean(s?.peerId && !s.isBot)).length);
+    return {
+      roomCode: this.roomCode,
+      hostName: this.hostName || 'Anfitrión',
+      hostPeerId: this.myPeerId,
+      matchType: this.matchType,
+      goal: this.goal,
+      withFlor: this.withFlor,
+      playerCount,
+      maxPlayers,
+      status: this.inMatch ? 'playing' : 'waiting',
+      updatedAt: Date.now(),
+    };
+  }
+
+  public isFreshCloseEvent(env: { closedAt?: number; byPeerId?: string; hostPeerId?: string }): boolean {
+    const eventTime = typeof env.closedAt === 'number' ? env.closedAt : 0;
+    if (this.joinedAt > 0 && eventTime > 0 && eventTime < this.joinedAt - 2000) {
+      return false;
+    }
+    const senderPeer = env.byPeerId || env.hostPeerId;
+    if (this.activeHostPeerId && senderPeer && senderPeer !== this.activeHostPeerId) {
+      return false;
+    }
+    return true;
+  }
+
+  public setMatchInProgress(active: boolean) {
+    if (!this.isHost) return;
+    this.inMatch = active;
+    this.publishLobbyListing();
+  }
+
+  private publishLobbyListing() {
+    if (!this.isHost || !this.client || !this.client.connected || !this.lobbyTopic || !this.roomCode) return;
+    try {
+      this.client.publish(
+        this.lobbyTopic,
+        JSON.stringify(this.buildPublicListing()),
+        { qos: 1, retain: true }
+      );
+    } catch {}
+  }
+
+  private clearLobbyListing() {
+    if (!this.client || !this.client.connected || !this.lobbyTopic) return;
+    try {
+      this.client.publish(this.lobbyTopic, '', { qos: 1, retain: true });
+    } catch {}
   }
 
   private stopKeepalive() {
@@ -190,6 +267,8 @@ export class TrucoNetwork {
     this.hasHandshakeCompleted = true;
     this.currentBrokerIdx = 0;
     this.everConnected = false;
+    this.inMatch = false;
+    this.activeHostPeerId = this.myPeerId;
     this.roomCode = roomCode.toUpperCase().trim();
     this.myPlayerName = hostPlayerName;
     this.hostName = hostPlayerName;
@@ -217,6 +296,7 @@ export class TrucoNetwork {
     this.mySendTopic = `${ROOM_PREFIX}${this.roomCode}/host`;
     this.myListenTopic = `${ROOM_PREFIX}${this.roomCode}/guest`;
     this.metaTopic = `${ROOM_PREFIX}${this.roomCode}/meta`;
+    this.lobbyTopic = `${LOBBY_PREFIX}${this.roomCode}`;
 
     this.callbacks.onStatusChange('connecting', 'Conectando con la red del juego...');
     this.connectMqtt();
@@ -233,6 +313,9 @@ export class TrucoNetwork {
     this.currentBrokerIdx = 0;
     this.everConnected = false;
     this.joinAttempts = 0;
+    this.joinedAt = Date.now();
+    this.activeHostPeerId = '';
+    this.inMatch = false;
     this.roomCode = roomCode.toUpperCase().trim();
     this.myPlayerName = myName;
 
@@ -241,6 +324,7 @@ export class TrucoNetwork {
     this.mySendTopic = `${ROOM_PREFIX}${this.roomCode}/guest`;
     this.myListenTopic = `${ROOM_PREFIX}${this.roomCode}/host`;
     this.metaTopic = `${ROOM_PREFIX}${this.roomCode}/meta`;
+    this.lobbyTopic = `${LOBBY_PREFIX}${this.roomCode}`;
 
     this.callbacks.onStatusChange('connecting', `Buscando la sala ${this.roomCode}...`);
     this.connectMqtt(myName);
@@ -284,6 +368,7 @@ export class TrucoNetwork {
         );
       } catch {}
     }
+    this.publishLobbyListing();
   }
 
   public requestChangeSeat(targetSeatIndex: number) {
@@ -336,6 +421,16 @@ export class TrucoNetwork {
         clean: true,
         reconnectPeriod: 2000,
         connectTimeout: 8000,
+        ...(this.isHost && this.lobbyTopic
+          ? {
+              will: {
+                topic: this.lobbyTopic,
+                payload: '',
+                qos: 1 as const,
+                retain: true,
+              },
+            }
+          : {}),
       });
 
       this.startKeepalive();
@@ -367,6 +462,7 @@ export class TrucoNetwork {
               `Sala ${this.roomCode} lista (${this.matchType}). Esperando que entren tus amigos.`
             );
             this.broadcastRoomState();
+            this.startLobbyHeartbeat();
           } else {
             this.callbacks.onStatusChange(
               'connecting',
@@ -388,10 +484,13 @@ export class TrucoNetwork {
           const env = JSON.parse(raw) as any;
 
           if (topic === this.metaTopic && !this.isHost) {
-            if (env && env.open === false) {
+            if (env && env.open === true && env.hostPeerId) {
+              this.activeHostPeerId = env.hostPeerId;
+            }
+            if (env && env.open === false && this.isFreshCloseEvent(env)) {
               this.stopHandshake();
               this.callbacks.onStatusChange('error', 'El creador cerró esta sala.');
-              this.callbacks.onMessage({ type: 'ROOM_CLOSED', reason: 'El creador cerró esta sala.' });
+              this.callbacks.onMessage({ type: 'ROOM_CLOSED', reason: 'El creador cerró esta sala.', byPeerId: env.byPeerId });
             }
             return;
           }
@@ -490,6 +589,9 @@ export class TrucoNetwork {
           }
 
           if (msg.type === 'ROOM_CLOSED' && !this.isHost) {
+            if (!this.isFreshCloseEvent({ byPeerId: msg.byPeerId })) {
+              return;
+            }
             this.stopHandshake();
             this.callbacks.onStatusChange('error', msg.reason || 'El creador cerró la sala.');
           }
@@ -503,6 +605,10 @@ export class TrucoNetwork {
             this.withFlor = msg.withFlor;
             this.hostName = msg.hostName;
             this.seats = msg.seats;
+            const hostSeat = this.seats.find(s => s.isHost);
+            if (hostSeat?.peerId) {
+              this.activeHostPeerId = hostSeat.peerId;
+            }
             const mySeat = this.seats.find(s => s.peerId === this.myPeerId);
             if (mySeat) {
               this.mySeatIndex = mySeat.seatIndex;
@@ -526,13 +632,21 @@ export class TrucoNetwork {
           if (msg.type === 'JOIN_ACK') {
             this.hasHandshakeCompleted = true;
             this.stopHandshake();
-            if (msg.seats) this.seats = msg.seats;
+            if (msg.seats) {
+              this.seats = msg.seats;
+              const hostSeat = this.seats.find(s => s.isHost);
+              if (hostSeat?.peerId) this.activeHostPeerId = hostSeat.peerId;
+            }
             if (msg.matchType) this.matchType = msg.matchType;
             const mySeat = this.seats.find(s => s.peerId === this.myPeerId);
             if (mySeat) {
               this.mySeatIndex = mySeat.seatIndex;
             }
             this.callbacks.onStatusChange('connected', `¡Conectado con ${msg.hostName}!`);
+          }
+
+          if (msg.type === 'ROOM_CLOSED' && !this.isHost && !this.isFreshCloseEvent({ byPeerId: msg.byPeerId })) {
+            return;
           }
 
           this.callbacks.onMessage(msg as NetworkMessage);
@@ -609,7 +723,7 @@ export class TrucoNetwork {
   private startGuestHandshake(guestName: string) {
     this.stopHandshake();
     const sendJoin = () => {
-      if (this.hasHandshakeCompleted) {
+      if (this.hasHandshakeCompleted || this.destroyed) {
         this.stopHandshake();
         return;
       }
@@ -630,17 +744,22 @@ export class TrucoNetwork {
         }
       }
       this.joinAttempts++;
-      if (this.joinAttempts % 8 === 0 && this.joinAttempts < 24 && !this.hasHandshakeCompleted) {
+      if (!this.everConnected && this.joinAttempts % 6 === 0 && this.joinAttempts < 18 && !this.hasHandshakeCompleted) {
         this.stopHandshake();
         this.isSubscribed = false;
-        this.everConnected = false;
         this.currentBrokerIdx = (this.currentBrokerIdx + 1) % BROKERS.length;
         const old = this.client;
         this.client = null;
         old?.end(true, () => this.connectMqtt(guestName));
         return;
       }
-      if (this.joinAttempts >= 25) {
+      if (this.joinAttempts === 12 && !this.hasHandshakeCompleted) {
+        this.callbacks.onStatusChange(
+          'waiting_peer',
+          `Buscando al anfitrión en la sala ${this.roomCode}...`
+        );
+      }
+      if (this.joinAttempts >= 35) {
         this.stopHandshake();
         if (!this.hasHandshakeCompleted) {
           this.callbacks.onStatusChange(
@@ -652,7 +771,7 @@ export class TrucoNetwork {
     };
 
     sendJoin();
-    this.handshakeTimer = setInterval(sendJoin, 1200);
+    this.handshakeTimer = setInterval(sendJoin, 1300);
   }
 
   private stopHandshake() {
@@ -682,6 +801,7 @@ export class TrucoNetwork {
       this.leaveRoom();
       return;
     }
+    this.stopLobbyHeartbeat();
     if (this.client && this.client.connected) {
       try {
         this.publishMessage({
@@ -692,17 +812,23 @@ export class TrucoNetwork {
         if (this.metaTopic) {
           this.client.publish(
             this.metaTopic,
-            JSON.stringify({ open: false, roomCode: this.roomCode, closedAt: Date.now() }),
+            JSON.stringify({
+              open: false,
+              roomCode: this.roomCode,
+              byPeerId: this.myPeerId,
+              closedAt: Date.now(),
+            }),
             { qos: 1, retain: true }
           );
         }
+        this.clearLobbyListing();
       } catch {}
     }
     if (this.closeTimer) {
       clearTimeout(this.closeTimer);
       this.closeTimer = null;
     }
-    this.closeTimer = setTimeout(() => this.destroy(), 120);
+    this.closeTimer = setTimeout(() => this.destroy(), 140);
   }
 
   /** Un invitado abandona la mesa sin cerrar la sala del anfitrión. */
@@ -727,6 +853,7 @@ export class TrucoNetwork {
     }
     this.stopHandshake();
     this.stopKeepalive();
+    this.stopLobbyHeartbeat();
     this.pendingQueue = [];
     this.hasHandshakeCompleted = false;
     this.isSubscribed = false;
@@ -744,4 +871,138 @@ export class TrucoNetwork {
     }
     this.callbacks.onStatusChange('disconnected');
   }
+}
+
+export function normalizePublicRoomListing(raw: any): PublicRoomListing | null {
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.roomCode !== 'string' || !raw.roomCode.trim()) return null;
+  const updatedAt = typeof raw.updatedAt === 'number' ? raw.updatedAt : 0;
+  if (Date.now() - updatedAt > ROOM_LISTING_TTL_MS) return null;
+  const matchType: MatchType =
+    raw.matchType === '2v2' || raw.matchType === '3v3' ? raw.matchType : '1v1';
+  const maxPlayers =
+    typeof raw.maxPlayers === 'number'
+      ? raw.maxPlayers
+      : matchType === '1v1'
+      ? 2
+      : matchType === '2v2'
+      ? 4
+      : 6;
+  return {
+    roomCode: raw.roomCode.toUpperCase().trim(),
+    hostName: typeof raw.hostName === 'string' && raw.hostName.trim() ? raw.hostName.trim() : 'Anfitrión',
+    hostPeerId: typeof raw.hostPeerId === 'string' ? raw.hostPeerId : '',
+    matchType,
+    goal: raw.goal === 30 ? 30 : 15,
+    withFlor: Boolean(raw.withFlor),
+    playerCount: Math.max(1, Number(raw.playerCount) || 1),
+    maxPlayers,
+    status: raw.status === 'playing' ? 'playing' : 'waiting',
+    updatedAt,
+  };
+}
+
+export function subscribePublicRooms(
+  onUpdate: (rooms: PublicRoomListing[]) => void,
+  onStatus?: (status: 'connecting' | 'ready' | 'error') => void
+): () => void {
+  const roomsMap = new Map<string, PublicRoomListing>();
+  let closed = false;
+  let brokerIdx = 0;
+  let client: MqttClient | null = null;
+  let sweepTimer: any = null;
+
+  const emitSorted = () => {
+    const now = Date.now();
+    for (const [code, item] of roomsMap.entries()) {
+      if (now - item.updatedAt > ROOM_LISTING_TTL_MS) {
+        roomsMap.delete(code);
+      }
+    }
+    const sorted = Array.from(roomsMap.values()).sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'waiting' ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+    onUpdate(sorted);
+  };
+
+  const connect = () => {
+    if (closed) return;
+    onStatus?.('connecting');
+    const url = BROKERS[brokerIdx];
+    const clientId = `truco-dir-${Math.random().toString(36).slice(2, 9)}`;
+    try {
+      client = mqtt.connect(url, {
+        clientId,
+        keepalive: 20,
+        clean: true,
+        reconnectPeriod: 3000,
+        connectTimeout: 8000,
+      });
+
+      client.on('connect', () => {
+        if (closed) return;
+        client?.subscribe(`${LOBBY_PREFIX}+`, { qos: 0 }, (err) => {
+          if (err) {
+            onStatus?.('error');
+            return;
+          }
+          onStatus?.('ready');
+          emitSorted();
+        });
+      });
+
+      client.on('message', (topic, payload) => {
+        if (closed) return;
+        const rawCode = topic.startsWith(LOBBY_PREFIX) ? topic.slice(LOBBY_PREFIX.length).toUpperCase().trim() : '';
+        const txt = payload.toString().trim();
+        if (!txt) {
+          if (rawCode) roomsMap.delete(rawCode);
+          emitSorted();
+          return;
+        }
+        try {
+          const parsed = JSON.parse(txt);
+          const norm = normalizePublicRoomListing(parsed);
+          if (norm) {
+            roomsMap.set(norm.roomCode, norm);
+          } else if (rawCode) {
+            roomsMap.delete(rawCode);
+          }
+          emitSorted();
+        } catch {}
+      });
+
+      client.on('error', () => {
+        if (closed) return;
+        if (brokerIdx < BROKERS.length - 1) {
+          brokerIdx++;
+          const old = client;
+          client = null;
+          old?.end(true, () => connect());
+        } else {
+          onStatus?.('error');
+        }
+      });
+    } catch {
+      onStatus?.('error');
+    }
+  };
+
+  connect();
+  sweepTimer = setInterval(emitSorted, 10000);
+
+  return () => {
+    closed = true;
+    if (sweepTimer) {
+      clearInterval(sweepTimer);
+      sweepTimer = null;
+    }
+    if (client) {
+      try {
+        client.end(true);
+      } catch {}
+      client = null;
+    }
+  };
 }
