@@ -2622,14 +2622,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           isMano={isMano}
           positionRole={orientation}
           compact={matchType === '3v3' || !isDesktop}
-          mobileChip={!isDesktop}
+          mobileChip
           chipAlign={
-            !isDesktop
-              ? orientation === 'right' || orientation === 'top-right'
-                ? 'right'
-                : orientation === 'top'
-                ? 'center'
-                : 'left'
+            orientation === 'right' || orientation === 'top-right'
+              ? 'right'
+              : orientation === 'top'
+              ? 'center'
               : 'left'
           }
         />
@@ -2663,22 +2661,100 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           {play ? (
             <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
           ) : (
-            <div
-              className={`cross-ghost-card ${isDesktop && isTurn ? 'turn-active' : ''} ${!isDesktop ? 'mobile-invisible-ghost' : ''}`}
-              aria-hidden="true"
-            >
-              {isDesktop && isTurn && <span className="placeholder-turn-dot" />}
-            </div>
+            <div className="cross-ghost-card mobile-invisible-ghost" aria-hidden="true" />
           )}
         </div>
-        {(isDesktop || play) && (
-          <span className={`slot-owner-tag ${sideClass}`}>
-            {getShortSeatName(seat.name, seat.isMe)}
-          </span>
-        )}
       </div>
     );
   };
+
+  const renderMobilePerspectiveTableBg = () => (
+    <svg
+      className="mobile-receding-table-svg"
+      viewBox="0 0 390 560"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="tblPlank1" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#6c532c" />
+          <stop offset="55%" stopColor="#5d4623" />
+          <stop offset="100%" stopColor="#4b381b" />
+        </linearGradient>
+        <linearGradient id="tblPlank2" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#775c33" />
+          <stop offset="50%" stopColor="#654d28" />
+          <stop offset="100%" stopColor="#513c1d" />
+        </linearGradient>
+        <linearGradient id="tblPlank3" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#7c6238" />
+          <stop offset="52%" stopColor="#6b522c" />
+          <stop offset="100%" stopColor="#564121" />
+        </linearGradient>
+        <linearGradient id="tblEdgeTop" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#8d7247" />
+          <stop offset="100%" stopColor="#5c4625" />
+        </linearGradient>
+        <linearGradient id="tblApronFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#463319" />
+          <stop offset="100%" stopColor="#23170a" />
+        </linearGradient>
+        <radialGradient id="tblVignette" cx="50%" cy="46%" r="65%">
+          <stop offset="0%" stopColor="#ffe2ae" stopOpacity="0.08" />
+          <stop offset="72%" stopColor="#000000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#0c0703" stopOpacity="0.34" />
+        </radialGradient>
+        <clipPath id="tblTopClip">
+          <path d="M 38,6 Q 38,0 48,0 L 342,0 Q 352,0 352,6 L 408,520 L -18,520 Z" />
+        </clipPath>
+      </defs>
+
+      {/* Sombra proyectada sobre el suelo / pasto detrás de las cartas */}
+      <polygon points="-24,520 414,520 420,554 -30,554" fill="rgba(0,0,0,0.45)" />
+
+      {/* Superficie trapezoidal con 5 tablones en perspectiva real */}
+      <g clipPath="url(#tblTopClip)">
+        <polygon points="36,0 100,0 64,520 -20,520" fill="url(#tblPlank1)" />
+        <polygon points="100,0 164,0 152,520 64,520" fill="url(#tblPlank2)" />
+        <polygon points="164,0 226,0 238,520 152,520" fill="url(#tblPlank3)" />
+        <polygon points="226,0 290,0 326,520 238,520" fill="url(#tblPlank2)" />
+        <polygon points="290,0 354,0 410,520 326,520" fill="url(#tblPlank1)" />
+
+        {/* Uniones oscuras entre tablones convergiendo hacia el horizonte */}
+        <line x1="100" y1="0" x2="64" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
+        <line x1="101.6" y1="0" x2="65.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
+        <line x1="164" y1="0" x2="152" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
+        <line x1="165.6" y1="0" x2="153.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
+        <line x1="226" y1="0" x2="238" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
+        <line x1="227.6" y1="0" x2="239.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
+        <line x1="290" y1="0" x2="326" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
+        <line x1="291.6" y1="0" x2="327.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
+
+        {/* Vetas suaves orgánicas y nudos en la madera */}
+        <path d="M 190,45 Q 196,170 192,310 T 195,500" fill="none" stroke="#3c2912" strokeWidth="1.4" strokeOpacity="0.24" />
+        <path d="M 122,70 Q 112,210 105,360 T 94,510" fill="none" stroke="#3c2912" strokeWidth="1.2" strokeOpacity="0.22" />
+        <path d="M 264,85 Q 278,225 289,375 T 302,510" fill="none" stroke="#3c2912" strokeWidth="1.2" strokeOpacity="0.22" />
+        <ellipse cx="136" cy="212" rx="4.5" ry="12" fill="#3b2711" fillOpacity="0.24" />
+        <ellipse cx="268" cy="340" rx="5" ry="14" fill="#3b2711" fillOpacity="0.2" />
+
+        {/* Borde superior redondeado de la mesa con clavos/tacos criollos */}
+        <rect x="34" y="0" width="322" height="10" fill="url(#tblEdgeTop)" opacity="0.72" />
+        <circle cx="96" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
+        <circle cx="164" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
+        <circle cx="226" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
+        <circle cx="294" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
+
+        {/* Iluminación suave y viñeta */}
+        <rect x="-25" y="0" width="440" height="525" fill="url(#tblVignette)" />
+      </g>
+
+      {/* Cantos biselados laterales + faldón delantero grueso */}
+      <path d="M 38,4 L -18,520" stroke="#422f17" strokeWidth="4" fill="none" />
+      <path d="M 352,4 L 408,520" stroke="#422f17" strokeWidth="4" fill="none" />
+      <polygon points="-18,520 408,520 408,538 -18,538" fill="url(#tblApronFront)" />
+      <line x1="-18" y1="520" x2="408" y2="520" stroke="#967746" strokeWidth="1.4" strokeOpacity="0.5" />
+    </svg>
+  );
 
   const renderPlayedCardOnWood = (play: {
     seatIndex: number;
@@ -2854,63 +2930,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         className={`game-table-container wooden-table ${isMulti ? 'mode-multi' : 'mode-1v1'}`}
         style={{ backgroundImage: `url(${getPublicUrl('bg-pulperia.webp')})` }}
       >
-        {/* Top HUD */}
-        {isDesktop ? (
-          <div className="game-hud">
-            <div className="hud-actions-left">
-              <button className="btn-game-menu" onClick={onExit} title="Salir al menú">↩</button>
-              {onToggleLayout && (
-                <button
-                  className="btn-layout-toggle"
-                  onClick={onToggleLayout}
-                  title="Cambiar a vista celular"
-                >
-                  📱 Vista Móvil
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-hud-destrabar"
-                onClick={handleEmergencyDestrabe}
-                title="Destrabar o reanudar partida si se congela"
-              >
-                ⚡ Destrabar
-              </button>
-            </div>
-
-            <div
-              className="anotador-mini gran-truco-scoreboard"
-              onClick={() => setScoreSheetOpen(true)}
-              title="Abrir anotador de fósforos"
-            >
-              <div className="score-team">
-                <span className="team-lbl">{isMulti ? 'Nosotros' : config.playerName}</span>
-                <span className="team-pts">{scorePlayer}</span>
-              </div>
-              <div className="hud-truco-crest" aria-hidden="true">
-                <span className="crest-main">TRUCO</span>
-                <span className="crest-sub">ARGENTINO</span>
-              </div>
-              <div className="score-team">
-                <span className="team-lbl">{isMulti ? 'Ellos' : config.opponentName}</span>
-                <span className="team-pts">{scoreOpp}</span>
-              </div>
-            </div>
-
-            <div className="hud-actions-right">
-              <button
-                type="button"
-                className="hud-goal-badge"
-                onClick={() => setScoreSheetOpen(true)}
-                title={`Partida a ${config.goal} tantos • Ver Fósforos`}
-              >
-                <span className="goal-num">{config.goal}</span>
-                {trucoLevel !== 'none' && <span className="goal-truco-tag">{trucoLevel.toUpperCase()}</span>}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="mobile-truco-topbar">
+        {/* Unified Minimal Topbar (PC & Móvil) */}
+        <div className="mobile-truco-topbar">
+          <div className="mobile-topbar-left">
             <button
               type="button"
               className="btn-mobile-top-circle"
@@ -2920,94 +2942,104 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             >
               ←
             </button>
-
-            <button
-              type="button"
-              className="mobile-topbar-scores"
-              onClick={() => setScoreSheetOpen(true)}
-              title={`Abrir anotador (${scorePlayer} a ${scoreOpp})`}
-            >
-              <span className="mobile-score-team">
-                <span className="mobile-score-lbl">Nos:</span>
-                <MiniHeaderFosforos score={scorePlayer} goal={config.goal} />
-              </span>
-              <span className="mobile-score-team">
-                <span className="mobile-score-lbl">Ellos:</span>
-                <MiniHeaderFosforos score={scoreOpp} goal={config.goal} />
-              </span>
-            </button>
-
-            <div className="mobile-topbar-right">
+            {isDesktop && onToggleLayout && (
               <button
                 type="button"
-                className="mobile-goal-badge"
-                onClick={() => setScoreSheetOpen(true)}
-                title={`A ${config.goal} tantos${trucoLevel !== 'none' ? ` • ${trucoLevel.toUpperCase()}` : ''}`}
+                className="btn-desktop-view-chip"
+                onClick={onToggleLayout}
+                title="Cambiar a vista celular"
               >
-                <span>{config.goal}</span>
+                📱 Móvil
               </button>
-              <button
-                type="button"
-                className={`btn-mobile-top-circle ${mobileMenuOpen ? 'is-active' : ''}`}
-                onClick={() => setMobileMenuOpen(prev => !prev)}
-                aria-label="Opciones de partida"
-                title="Opciones"
-              >
-                ≡
-              </button>
-            </div>
-
-            {mobileMenuOpen && (
-              <div className="mobile-top-menu-dropdown" role="menu">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="mobile-menu-item"
-                  onClick={() => {
-                    handleEmergencyDestrabe();
-                    setMobileMenuOpen(false);
-                  }}
-                >
-                  ⚡ Destrabar mesa
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="mobile-menu-item"
-                  onClick={() => {
-                    setScoreSheetOpen(true);
-                    setMobileMenuOpen(false);
-                  }}
-                >
-                  📋 Anotador ({scorePlayer}–{scoreOpp})
-                </button>
-                {onToggleLayout && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="mobile-menu-item"
-                    onClick={() => {
-                      onToggleLayout();
-                      setMobileMenuOpen(false);
-                    }}
-                  >
-                    🖥️ Vista PC 3D
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="mobile-menu-item is-danger"
-                  onClick={onExit}
-                >
-                  ↩ Salir al menú
-                </button>
-              </div>
             )}
           </div>
-        )}
 
-        {/* Center Call Strip (fuera de superficies con perspectiva 3D para fixed full-width) */}
+          <button
+            type="button"
+            className="mobile-topbar-scores"
+            onClick={() => setScoreSheetOpen(true)}
+            title={`Abrir anotador (${scorePlayer} a ${scoreOpp})`}
+          >
+            <span className="mobile-score-team">
+              <span className="mobile-score-lbl">Nos:</span>
+              <MiniHeaderFosforos score={scorePlayer} goal={config.goal} />
+            </span>
+            <span className="mobile-score-team">
+              <span className="mobile-score-lbl">Ellos:</span>
+              <MiniHeaderFosforos score={scoreOpp} goal={config.goal} />
+            </span>
+          </button>
+
+          <div className="mobile-topbar-right">
+            <button
+              type="button"
+              className="mobile-goal-badge"
+              onClick={() => setScoreSheetOpen(true)}
+              title={`A ${config.goal} tantos${trucoLevel !== 'none' ? ` • ${trucoLevel.toUpperCase()}` : ''}`}
+            >
+              <span>{config.goal}</span>
+            </button>
+            <button
+              type="button"
+              className={`btn-mobile-top-circle ${mobileMenuOpen ? 'is-active' : ''}`}
+              onClick={() => setMobileMenuOpen(prev => !prev)}
+              aria-label="Opciones de partida"
+              title="Opciones"
+            >
+              ≡
+            </button>
+          </div>
+
+          {mobileMenuOpen && (
+            <div className="mobile-top-menu-dropdown" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="mobile-menu-item"
+                onClick={() => {
+                  handleEmergencyDestrabe();
+                  setMobileMenuOpen(false);
+                }}
+              >
+                ⚡ Destrabar mesa
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="mobile-menu-item"
+                onClick={() => {
+                  setScoreSheetOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                📋 Anotador ({scorePlayer}–{scoreOpp})
+              </button>
+              {onToggleLayout && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="mobile-menu-item"
+                  onClick={() => {
+                    onToggleLayout();
+                    setMobileMenuOpen(false);
+                  }}
+                >
+                  {isDesktop ? '📱 Vista Móvil' : '🖥️ Vista PC'}
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                className="mobile-menu-item is-danger"
+                onClick={onExit}
+              >
+                ↩ Salir al menú
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Center Call Strip */}
         {centerBanner && (
           <div className={`center-call-banner active ${centerBanner.type || ''}`}>
             <span className="banner-title">{centerBanner.text}</span>
@@ -3015,35 +3047,29 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           </div>
         )}
 
-        {/* Center POV Wooden Table Scene (2v2 y 3v3) vs 1v1 */}
+        {/* Unified Perspective Wooden Table Stage (2v2 / 3v3 vs 1v1 en PC y Móvil) */}
         {isMulti ? (
           <div className={`multi-table-stage pov-stage pov-${matchType}`}>
-            {/* Fila superior de gauchos sentados detrás del borde lejano de la mesa */}
+            {/* Asiento superior en la cabecera de la mesa */}
             <div className="pov-top-seats">
-              {matchType === '2v2' ? (
-                renderSeatStation((mySeatIdx + 2) % 4, 'top')
-              ) : isDesktop ? (
-                <>
-                  {renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
-                  {renderSeatStation((mySeatIdx + 3) % 6, 'top')}
-                  {renderSeatStation((mySeatIdx + 2) % 6, 'top-right')}
-                </>
-              ) : (
-                renderSeatStation((mySeatIdx + 3) % 6, 'top')
-              )}
+              {matchType === '2v2'
+                ? renderSeatStation((mySeatIdx + 2) % 4, 'top')
+                : renderSeatStation((mySeatIdx + 3) % 6, 'top')}
             </div>
 
-            {/* Zona central: Gauchos laterales + Mesa POV de madera con cartas jugadas */}
+            {/* Zona central: Gauchos laterales + Mesa trapezoidal de tablas con cartas */}
             <div className="pov-table-middle-band">
               <div className="pov-side-seat pov-side-left">
-                {!isDesktop && matchType === '3v3' && renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
+                {matchType === '3v3' && renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
                 {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'left')}
               </div>
 
               <div className={`table-felt-multi pov-wooden-table match-${matchType}`}>
-                <div className="pov-wood-surface" aria-hidden="true" />
+                <div className="pov-wood-surface" aria-hidden="true">
+                  {renderMobilePerspectiveTableBg()}
+                </div>
 
-                {/* Mazo dinámico: centro al repartir, luego a la izquierda del Mano */}
+                {/* Mazo dinámico: centro al repartir, luego discreto al lado del Mano */}
                 {(() => {
                   const totalSeats = matchType === '2v2' ? 4 : 6;
                   const relManoSeat = (manoSeat - mySeatIdx + totalSeats) % totalSeats;
@@ -3077,33 +3103,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   </div>
                 )}
 
-                {/* Mate y Fósforos criollos sobre la madera (en Desktop) */}
-                {isDesktop && (
-                  <>
-                    <div className="table-prop-mate" aria-hidden="true">
-                      <svg viewBox="0 0 48 56" width="34" height="40">
-                        <line x1="30" y1="4" x2="21" y2="23" stroke="#d4d4d8" strokeWidth="3" strokeLinecap="round" />
-                        <circle cx="31" cy="4" r="2.2" fill="#e5e7eb" />
-                        <ellipse cx="22" cy="46" rx="12" ry="4" fill="rgba(0,0,0,0.42)" />
-                        <path d="M10 26 C10 42, 34 42, 34 26 L31 20 L13 20 Z" fill="#6f3f1d" stroke="#3a1e0a" strokeWidth="2" />
-                        <ellipse cx="22" cy="20" rx="10" ry="3.6" fill="#d4a373" stroke="#966b30" strokeWidth="1.5" />
-                        <ellipse cx="22" cy="20" rx="7.5" ry="2.4" fill="#3f6212" />
-                      </svg>
-                    </div>
-                    <div className="table-prop-fosforos" aria-hidden="true">
-                      <svg viewBox="0 0 64 40" width="46" height="28">
-                        <line x1="8" y1="24" x2="34" y2="12" stroke="#eab308" strokeWidth="2.5" strokeLinecap="round" />
-                        <circle cx="34" cy="12" r="2.8" fill="#dc2626" />
-                        <line x1="16" y1="30" x2="46" y2="26" stroke="#fde68a" strokeWidth="2.5" strokeLinecap="round" />
-                        <circle cx="46" cy="26" r="2.8" fill="#b91c1c" />
-                        <line x1="26" y1="14" x2="54" y2="20" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" />
-                        <circle cx="54" cy="20" r="2.8" fill="#ef4444" />
-                      </svg>
-                    </div>
-                  </>
-                )}
-
-                {/* Cartas jugadas directo sobre la madera limpia (en 2v2 en forma de cruz; en móvil 3v3 en 6 posiciones naturales) */}
+                {/* Cartas sobre madera limpia (en 2v2 en cruz +; en 3v3 en 6 lugares naturales) */}
                 <div className="table-center-felt-cards pov-center-cards">
                   {matchType === '2v2' ? (
                     <div className="pov-cross-board" aria-label="Cartas de la mano en cruz">
@@ -3113,7 +3113,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                       {renderCrossCardSlot((mySeatIdx + 1) % 4, 'right')}
                       {renderCrossCardSlot(mySeatIdx, 'bottom')}
                     </div>
-                  ) : !isDesktop ? (
+                  ) : (
                     <div className="mobile-3v3-cards-grid" aria-label="Cartas en mesa 3 vs 3">
                       {[
                         (mySeatIdx + 4) % 6,
@@ -3122,42 +3122,30 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                         (mySeatIdx + 5) % 6,
                         mySeatIdx,
                         (mySeatIdx + 1) % 6,
-                      ].map(sIdx => {
+                      ].map((sIdx, cellIdx) => {
                         const play = currentTrickPlays.find(p => p.seatIndex === sIdx);
                         const seat = defaultMultiSeats[sIdx];
                         const isMySide = seat ? seat.team === myTeam : sIdx % 2 === 0;
                         return (
                           <div
                             key={`m33-cell-${sIdx}`}
-                            className={`mobile-3v3-card-cell ${play ? 'has-card' : 'is-empty'} ${isMySide ? 'side-my-team' : 'side-opp-team'}`}
+                            className={`mobile-3v3-card-cell cell-pos-${cellIdx} ${play ? 'has-card' : 'is-empty'} ${isMySide ? 'side-my-team' : 'side-opp-team'}`}
                           >
                             {play && (
                               <div className="pov-played-card-frame">
-                                <CardFace card={play.card} small disabled className="table-played-card fixed-card-active" />
+                                <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
                               </div>
                             )}
                           </div>
                         );
                       })}
                     </div>
-                  ) : (
-                    currentTrickPlays.length > 0 && (
-                      <div className={`pov-played-cards-strip ${currentTrickPlays.length > 3 ? 'is-wide' : ''}`}>
-                        {currentTrickPlays.map((play, idx) => renderPlayedCardOnWood(play, idx))}
-                      </div>
-                    )
                   )}
 
-                  {(isDesktop || dealPhase !== 'idle') && (
+                  {dealPhase !== 'idle' && (
                     <div className="trick-felt-header">
-                      <span className={`trick-felt-badge ${isMyTurn && dealPhase === 'idle' ? 'is-my-turn' : ''}`}>
-                        {dealPhase === 'shuffling'
-                          ? '🃏 Mezclando el mazo...'
-                          : dealPhase === 'dealing'
-                          ? '🎴 Repartiendo naipes...'
-                          : isMyTurn
-                          ? `TU TURNO • ${currentTrick + 1}ª Mano`
-                          : `Turno: ${getShortSeatName(defaultMultiSeats[currentTurnSeat]?.name || 'Mesa', currentTurnSeat === mySeatIdx)} • ${currentTrick + 1}ª Mano`}
+                      <span className="trick-felt-badge">
+                        {dealPhase === 'shuffling' ? '🃏 Mezclando el mazo...' : '🎴 Repartiendo naipes...'}
                       </span>
                     </div>
                   )}
@@ -3165,102 +3153,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               </div>
 
               <div className="pov-side-seat pov-side-right">
-                {!isDesktop && matchType === '3v3' && renderSeatStation((mySeatIdx + 2) % 6, 'top-right')}
+                {matchType === '3v3' && renderSeatStation((mySeatIdx + 2) % 6, 'top-right')}
                 {renderSeatStation((mySeatIdx + 1) % (matchType === '2v2' ? 4 : 6), 'right')}
               </div>
             </div>
-
-            {isDesktop && (
-              <div className="round-table-pedestal" aria-hidden="true">
-                <div className="pedestal-collar" />
-                <div className="pedestal-shaft" />
-                <div className="pedestal-base" />
-              </div>
-            )}
           </div>
-        ) : isDesktop ? (
-          <>
-            {/* Opponent Area con Manos sosteniendo cartas (Desktop) */}
-            <div className="opponent-area">
-              <OpponentHandsHoldingCards
-                cardsCount={oppCardsCount}
-                isTurn={turn === 'opponent'}
-                name={config.opponentName}
-                avatar={config.mode === 'bot' ? '🤠' : '😎'}
-              />
-
-              {/* Floating Gesture Pop for Opponent (SOLO el gesto, sin palabra) */}
-              {oppGesture && (
-                <div className="floating-gesture-bubble opp-gesture-pop">
-                  {oppGesture}
-                </div>
-              )}
-
-              {/* Speech Balloon para el Oponente */}
-              {oppSpeech && (
-                <div className={`speech-bubble opp-bubble active ${oppSpeech.type || ''}`}>
-                  {oppSpeech.text}
-                </div>
-              )}
-            </div>
-
-            {/* The Round Mahogany Table + Grounded Pedestal (1v1 Desktop) */}
-            <div className="round-table-stage">
-              <div className={`felt-center wood-table-felt-inset ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
-
-              {(dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck) && (
-                <div className="shuffle-stage-pill" aria-live="polite">
-                  {dealPhase === 'dealing' ? '🎴 Repartiendo naipes...' : '🃏 Mezclando el mazo...'}
-                </div>
-              )}
-
-              {/* Mazo dinámico 1v1: al centro en barajado/reparto, luego a la izquierda del que empieza */}
-              <div
-                className={`table-felt-deck-carrier deck-dock-mano-1v1-${mano} ${dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck ? 'deck-center-stage' : ''}`}
-              >
-                <TableDeck
-                  onShuffleAndCut={handleShuffleAndCut}
-                  isShuffling={dealPhase === 'shuffling' || isShufflingDeck}
-                />
-              </div>
-
-              {dealPhase === 'dealing' && (
-                <div className="dealing-flying-cards-overlay" aria-hidden="true">
-                  {flyingCards.map(fc => (
-                    <div
-                      key={fc.id}
-                      className={`flying-deal-card deal-to-1v1-${fc.targetSeat === 0 ? 'player' : 'opp'}`}
-                    >
-                      <CardBack small />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="table-center-layout">
-                <div className="trick-slots-container">
-                  {tricks.map((trick, idx) => (
-                    <div key={idx} className={`trick-column ${trick.winner ? `trick-won-${trick.winner}` : ''}`}>
-                      <span className="trick-label">{idx + 1}ª</span>
-                      <div className={`trick-slot-opp ${trick.winner === 'opponent' ? 'slot-winner' : ''}`}>
-                        {trick.oppCard && <CardFace card={trick.oppCard} small={false} disabled className="table-played-card" />}
-                      </div>
-                      <div className={`trick-slot-me ${trick.winner === 'player' ? 'slot-winner' : ''}`}>
-                        {trick.playerCard && <CardFace card={trick.playerCard} small={false} disabled className="table-played-card" />}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-              <div className="round-table-pedestal" aria-hidden="true">
-                <div className="pedestal-collar" />
-                <div className="pedestal-shaft" />
-                <div className="pedestal-base" />
-              </div>
-            </div>
-          </>
         ) : (
           <div className="mobile-1v1-stage">
             <div className="mobile-1v1-opp-row">
@@ -3289,7 +3186,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             </div>
 
             <div className={`felt-center mobile-1v1-pov ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
-              <div className="pov-wood-surface" aria-hidden="true" />
+              <div className="pov-wood-surface" aria-hidden="true">
+                {renderMobilePerspectiveTableBg()}
+              </div>
 
               {(dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck) && (
                 <div className="shuffle-stage-pill" aria-live="polite">
@@ -3324,10 +3223,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                   {tricks.map((trick, idx) => (
                     <div key={idx} className={`trick-column ${trick.winner ? `trick-won-${trick.winner}` : ''}`}>
                       <div className={`trick-slot-opp ${trick.winner === 'opponent' ? 'slot-winner' : ''} ${!trick.oppCard ? 'is-empty-wood' : ''}`}>
-                        {trick.oppCard && <CardFace card={trick.oppCard} small disabled className="table-played-card" />}
+                        {trick.oppCard && <CardFace card={trick.oppCard} small={!isDesktop} disabled className="table-played-card" />}
                       </div>
                       <div className={`trick-slot-me ${trick.winner === 'player' ? 'slot-winner' : ''} ${!trick.playerCard ? 'is-empty-wood' : ''}`}>
-                        {trick.playerCard && <CardFace card={trick.playerCard} small disabled className="table-played-card" />}
+                        {trick.playerCard && <CardFace card={trick.playerCard} small={!isDesktop} disabled className="table-played-card" />}
                       </div>
                     </div>
                   ))}
@@ -3337,297 +3236,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           </div>
         )}
 
-        {/* Player Area (Bottom) */}
-        {isDesktop ? (
-          <div className="player-area">
-            {/* Floating Gesture Pop for Player (SOLO el gesto, sin palabra) */}
-            {playerGesture && (
-              <div className="floating-gesture-bubble player-gesture-pop">
-                {playerGesture}
-              </div>
-            )}
-
-            {/* Speech Balloon para el Jugador */}
-            {playerSpeech && (
-              <div className={`speech-bubble player-bubble active ${playerSpeech.type || ''}`}>
-                {playerSpeech.text}
-              </div>
-            )}
-
-            {/* Identificación del Jugador con su Nombre y Círculo Verde de Turno */}
-            <div className="player-badge-container">
-              <div
-                className={`player-badge ${isMyTurn ? 'player-turn-active' : ''}`}
-                aria-label={`Jugador: ${config.playerName}`}
-              >
-                <span className="player-avatar">
-                  {isMulti ? (defaultMultiSeats[mySeatIdx]?.avatar || '🤠') : '🤠'}
-                </span>
-                <span className="player-name">
-                  {isMulti ? (defaultMultiSeats[mySeatIdx]?.name || config.playerName || 'Vos') : (config.playerName || 'Vos')}
-                </span>
-                {isMulti && (
-                  <span className="seat-team-badge side-my-team">
-                    🤝 Nosotros
-                  </span>
-                )}
-                {isMyTurn && (
-                  <span className="turn-indicator-pulse" title="Es tu turno"></span>
-                )}
-                {isPlayerMano && (
-                  <span className="seat-role-pill mano">MANO</span>
-                )}
-              </div>
-            </div>
-
-            {/* Callouts Bar */}
-            <div className="player-callouts-bar">
-              {pendingCall && pendingCall.caller === 'opponent' ? (
-                <>
-                  <button
-                    className="btn-callout quiero-action"
-                    onClick={() => handleCallResponse('player', 'quiero', pendingCall.type)}
-                  >
-                    <span>
-                      ¡Quiero! {pendingCall.type.includes('envido') && `(${myEnvidoPoints} pts)`}
-                    </span> <kbd className="btn-kbd">Q</kbd>
-                  </button>
-                  <button
-                    className="btn-callout no-quiero-action"
-                    onClick={() => handleCallResponse('player', 'no_quiero', pendingCall.type)}
-                  >
-                    <span>No Quiero</span> <kbd className="btn-kbd">N</kbd>
-                  </button>
-                  {isEnvidoType(pendingCall.type) && nextEnvidoOptions(envidoChain).map(opt => (
-                    <button
-                      key={opt}
-                      className={`btn-callout ${opt === 'envido' ? 'envido-btn' : ''}`}
-                      onClick={() => handlePlayerCall(opt)}
-                    >
-                      <span>
-                        {opt === 'envido'
-                          ? 'Envido (+2)'
-                          : opt === 'real_envido'
-                          ? 'Real Envido (+3)'
-                          : 'Falta Envido'}
-                      </span>
-                      {opt === 'envido' && <kbd className="btn-kbd">E</kbd>}
-                    </button>
-                  ))}
-                  {pendingCall.type === 'truco' && (
-                    <button
-                      className="btn-callout truco-action"
-                      onClick={() => handlePlayerCall('retruco')}
-                    >
-                      <span>¡Retruco!</span> <kbd className="btn-kbd">T</kbd>
-                    </button>
-                  )}
-                  {pendingCall.type === 'truco' && canPlayerCallEnvidoOverTruco && (
-                    <>
-                      <button
-                        className="btn-callout envido-btn"
-                        onClick={() => handlePlayerCall('envido')}
-                        title="El Envido está primero"
-                      >
-                        <span>Envido ({myEnvidoPoints} pts)</span> <kbd className="btn-kbd">E</kbd>
-                      </button>
-                      <button
-                        className="btn-callout"
-                        onClick={() => handlePlayerCall('real_envido')}
-                        title="El Envido está primero"
-                      >
-                        <span>Real Envido</span>
-                      </button>
-                      <button
-                        className="btn-callout"
-                        onClick={() => handlePlayerCall('falta_envido')}
-                        title="El Envido está primero"
-                      >
-                        <span>Falta Envido</span>
-                      </button>
-                    </>
-                  )}
-                  {pendingCall.type === 'retruco' && (
-                    <button
-                      className="btn-callout truco-action"
-                      onClick={() => handlePlayerCall('vale4')}
-                    >
-                      <span>¡Vale Cuatro!</span> <kbd className="btn-kbd">T</kbd>
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  {canPlayerCallEnvidoOnTurn && (
-                    <>
-                      <button className="btn-callout envido-btn" onClick={() => handlePlayerCall('envido')}>
-                        <span>Envido ({myEnvidoPoints} pts)</span> <kbd className="btn-kbd">E</kbd>
-                      </button>
-                      <button className="btn-callout" onClick={() => handlePlayerCall('real_envido')}>
-                        <span>Real Envido</span>
-                      </button>
-                      <button className="btn-callout" onClick={() => handlePlayerCall('falta_envido')}>
-                        <span>Falta Envido</span>
-                      </button>
-                    </>
-                  )}
-
-                  {canCallTrucoOnTurn && trucoLevel === 'none' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('truco')}>
-                      <span>¡Truco!</span> <kbd className="btn-kbd">T</kbd>
-                    </button>
-                  )}
-                  {canCallTrucoOnTurn && trucoLevel === 'truco' && trucoCaller === 'opponent' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('retruco')}>
-                      <span>¡Retruco!</span> <kbd className="btn-kbd">T</kbd>
-                    </button>
-                  )}
-                  {canCallTrucoOnTurn && trucoLevel === 'retruco' && trucoCaller === 'opponent' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('vale4')}>
-                      <span>¡Vale Cuatro!</span> <kbd className="btn-kbd">T</kbd>
-                    </button>
-                  )}
-
-                  {isMyTurn && dealPhase === 'idle' && !roundEndedRef.current && (
-                    <button className="btn-callout mazo-btn" onClick={() => handleMazo()}>
-                      <span>Al Mazo</span> <kbd className="btn-kbd">M</kbd>
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Botones de acción directa para Tirar Carta */}
-            {canPlayCard && playerHand.length > 0 && (
-              <div className="quick-throw-cards-bar player-quick-throw" role="toolbar" aria-label="Tirar Carta">
-                <span className="quick-throw-title">Tirar:</span>
-                {playerHand.map((c, idx) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="btn-callout btn-throw-chip"
-                    onClick={() => handlePlayCard(idx)}
-                    title={`Tirar ${c.label}`}
-                  >
-                    <span className="throw-chip-suit">
-                      {c.suit === 'espada' ? '⚔️' : c.suit === 'basto' ? '🌿' : c.suit === 'oro' ? '🪙' : '🏆'}
-                    </span>
-                    <span className="throw-chip-num">{c.num}</span>
-                    <kbd className="btn-kbd">{idx + 1}</kbd>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Pasa y Juega: controles del rival (mismo PC) */}
-            {isPassAndPlay && !passPlayCurtain && !matchWinner && (
-              pendingCall && pendingCall.caller === 'player' ? (
-                <div className="player-callouts-bar" role="toolbar" aria-label={`Respuesta de ${config.opponentName}`}>
-                  <span className="quick-throw-title">{config.opponentName}:</span>
-                  <button
-                    className="btn-callout quiero-action"
-                    onClick={() => handleCallResponse('opponent', 'quiero', pendingCall.type)}
-                  >
-                    <span>¡Quiero!</span>
-                  </button>
-                  <button
-                    className="btn-callout no-quiero-action"
-                    onClick={() => handleCallResponse('opponent', 'no_quiero', pendingCall.type)}
-                  >
-                    <span>No Quiero</span>
-                  </button>
-                  {isEnvidoType(pendingCall.type) && nextEnvidoOptions(envidoChain).map(opt => (
-                    <button
-                      key={opt}
-                      className={`btn-callout ${opt === 'envido' ? 'envido-btn' : ''}`}
-                      onClick={() => handlePlayerCall(opt, 'opponent')}
-                    >
-                      <span>
-                        {opt === 'envido'
-                          ? 'Envido (+2)'
-                          : opt === 'real_envido'
-                          ? 'Real Envido (+3)'
-                          : 'Falta Envido'}
-                      </span>
-                    </button>
-                  ))}
-                  {pendingCall.type === 'truco' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('retruco', 'opponent')}>
-                      <span>¡Retruco!</span>
-                    </button>
-                  )}
-                  {pendingCall.type === 'retruco' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('vale4', 'opponent')}>
-                      <span>¡Vale Cuatro!</span>
-                    </button>
-                  )}
-                </div>
-              ) : pendingCall === null && turn === 'opponent' && (
-                <div className="quick-throw-cards-bar" role="toolbar" aria-label={`Turno de ${config.opponentName}`}>
-                  <span className="quick-throw-title">{config.opponentName}:</span>
-                  {oppHandCards.map((c, idx) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      className="btn-callout btn-throw-chip"
-                      onClick={() => handlePlayCardOpp(idx)}
-                      title={`Tirar ${c.label}`}
-                    >
-                      <span className="throw-chip-suit">
-                        {c.suit === 'espada' ? '⚔️' : c.suit === 'basto' ? '🌿' : c.suit === 'oro' ? '🪙' : '🏆'}
-                      </span>
-                      <span className="throw-chip-num">{c.num}</span>
-                    </button>
-                  ))}
-                  {!envidoPlayed && currentTrick === 0 && oppCardsCount === 3 && (
-                    <button className="btn-callout envido-btn" onClick={() => handlePlayerCall('envido', 'opponent')}>
-                      <span>Envido</span>
-                    </button>
-                  )}
-                  {trucoLevel === 'none' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('truco', 'opponent')}>
-                      <span>¡Truco!</span>
-                    </button>
-                  )}
-                  {trucoLevel === 'truco' && trucoCaller === 'player' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('retruco', 'opponent')}>
-                      <span>¡Retruco!</span>
-                    </button>
-                  )}
-                  {trucoLevel === 'retruco' && trucoCaller === 'player' && (
-                    <button className="btn-callout truco-action" onClick={() => handlePlayerCall('vale4', 'opponent')}>
-                      <span>¡Vale Cuatro!</span>
-                    </button>
-                  )}
-                  <button className="btn-callout mazo-btn" onClick={() => handleMazo('opponent')}>
-                    <span>Al Mazo</span>
-                  </button>
-                </div>
-              )
-            )}
-
-            {/* Cartas del Jugador en abanico */}
-            <PlayerHandsHoldingCards
-              cards={hideMyCards ? [] : playerHand}
-              onPlayCard={handlePlayCard}
-              canPlay={canPlayCard}
-              isDesktop={isDesktop}
-            />
-
-            {/* Quick Señas Drawer: SOLO el gesto / emoji, sin palabras */}
-            <div className="senas-drawer" role="toolbar" aria-label="Gestos y señas del Truco">
-              <span className="senas-label">SEÑAS:</span>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('😉')} title="Guiño (1 Espada)" aria-label="Guiño">😉</button>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('🤨')} title="Ceja (1 Basto)" aria-label="Ceja">🤨</button>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('😗')} title="Beso (7 Espada)" aria-label="Beso">😗</button>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('😮')} title="Boca (7 Oro)" aria-label="Boca">😮</button>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('😬')} title="Morder labio (Tres)" aria-label="Morder labio">😬</button>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('😲')} title="Hombros (Dos)" aria-label="Hombros">😲</button>
-              <button className="btn-sena-gesture" onClick={() => handleSendSena('😴')} title="Ojos cerrados (Ciegas)" aria-label="Ojos cerrados">😴</button>
-            </div>
-          </div>
-        ) : (
-          <div className="player-area mobile-player-area">
+        {/* Player Area unificada (PC & Móvil): retratos circulares, naipes limpios, 😉 señas y dock de 4 acciones */}
+        <div className="player-area mobile-player-area">
             {/* Cartas del jugador con retrato circular a la izquierda y botón de señas 😉 a la derecha */}
             <div className="mobile-bottom-self-row">
               {playerGesture && (
@@ -3844,7 +3454,6 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               );
             })()}
           </div>
-        )}
 
         {/* Toast Notification centered over the table */}
         {toastMsg && <div className="game-toast-popup show">{toastMsg}</div>}
