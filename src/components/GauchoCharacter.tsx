@@ -33,7 +33,7 @@ function pickVariant(avatar: string, seatIndex: number): GauchoVariant {
  * Ilustración vectorial estilo cómic criollo de un jugador gaucho sentado a la mesa.
  * El pañuelo/chaleco se colorea dinámicamente según el bando (Azul Nosotros / Rojo Ellos).
  */
-export function GauchoBust({
+export const GauchoBust = React.memo(function GauchoBust({
   name,
   avatar,
   seatIndex,
@@ -288,10 +288,10 @@ export function GauchoBust({
       </div>
     </div>
   );
-}
+});
 
 /** Retrato mini ilustrado de Seña del Truco en estilo Gaucho */
-export function GauchoSenaFace({ kind }: { kind: 'guino' | 'ceja' | 'beso' | 'boca' }) {
+export const GauchoSenaFace = React.memo(function GauchoSenaFace({ kind }: { kind: 'guino' | 'ceja' | 'beso' | 'boca' }) {
   return (
     <svg viewBox="0 0 64 56" className="gaucho-sena-face-svg" aria-hidden="true">
       {/* Pañuelo y cuello */}
@@ -339,4 +339,4 @@ export function GauchoSenaFace({ kind }: { kind: 'guino' | 'ceja' | 'beso' | 'bo
       )}
     </svg>
   );
-}
+});

@@ -865,6 +865,8 @@ export class TrucoNetwork {
 
     if (this.client) {
       try {
+        this.client.removeAllListeners?.();
+        this.client.on?.('error', () => {});
         this.client.end(true);
       } catch {}
       this.client = null;
@@ -1000,6 +1002,8 @@ export function subscribePublicRooms(
     }
     if (client) {
       try {
+        client.removeAllListeners?.();
+        client.on?.('error', () => {});
         client.end(true);
       } catch {}
       client = null;

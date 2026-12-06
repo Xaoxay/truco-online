@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import type { Card as CardType, PlayerId, TrucoLevel, EnvidoType, RoomConfig, RoundState } from '../engine/types';
 import { otherPlayer } from '../engine/types';
 import { CardFace, CardBack, getPublicUrl } from './Card';
@@ -80,28 +80,30 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const isMulti = matchType === '2v2' || matchType === '3v3';
   const mySeatIdx = Math.max(0, config.mySeatIndex ?? 0);
 
-  const defaultMultiSeats = (config.seats && config.seats.length >= (matchType === '2v2' ? 4 : 6))
-    ? config.seats.slice(0, matchType === '2v2' ? 4 : 6).map((s, idx) => ({
-        seatIndex: idx,
-        name: s.name || (s.team === 0 ? `Compañero ${idx}` : `Rival ${idx}`),
-        team: s.team as 0 | 1,
-        avatar: s.avatar || (s.team === 0 ? '🤠' : '😼'),
-        isMe: idx === mySeatIdx,
-        isBot: s.isBot ?? false,
-      }))
-    : (matchType === '2v2' ? [
-        { seatIndex: 0, name: config.playerName || 'Vos', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 0, isBot: false },
-        { seatIndex: 1, name: config.opponentName || 'Don Florencio', team: 1 as const, avatar: '😎', isMe: mySeatIdx === 1, isBot: true },
-        { seatIndex: 2, name: 'El Chajá', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 2, isBot: true },
-        { seatIndex: 3, name: 'El Zorro', team: 1 as const, avatar: '😼', isMe: mySeatIdx === 3, isBot: true },
-      ] : [
-        { seatIndex: 0, name: config.playerName || 'Vos', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 0, isBot: false },
-        { seatIndex: 1, name: config.opponentName || 'Don Florencio', team: 1 as const, avatar: '😎', isMe: mySeatIdx === 1, isBot: true },
-        { seatIndex: 2, name: 'El Chajá', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 2, isBot: true },
-        { seatIndex: 3, name: 'El Zorro', team: 1 as const, avatar: '😼', isMe: mySeatIdx === 3, isBot: true },
-        { seatIndex: 4, name: 'Martín Fierro', team: 0 as const, avatar: '🧉', isMe: mySeatIdx === 4, isBot: true },
-        { seatIndex: 5, name: 'Don Segundo', team: 1 as const, avatar: '🐎', isMe: mySeatIdx === 5, isBot: true },
-      ]);
+  const defaultMultiSeats = useMemo(() => (
+    (config.seats && config.seats.length >= (matchType === '2v2' ? 4 : 6))
+      ? config.seats.slice(0, matchType === '2v2' ? 4 : 6).map((s, idx) => ({
+          seatIndex: idx,
+          name: s.name || (s.team === 0 ? `Compañero ${idx}` : `Rival ${idx}`),
+          team: s.team as 0 | 1,
+          avatar: s.avatar || (s.team === 0 ? '🤠' : '😼'),
+          isMe: idx === mySeatIdx,
+          isBot: s.isBot ?? false,
+        }))
+      : (matchType === '2v2' ? [
+          { seatIndex: 0, name: config.playerName || 'Vos', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 0, isBot: false },
+          { seatIndex: 1, name: config.opponentName || 'Don Florencio', team: 1 as const, avatar: '😎', isMe: mySeatIdx === 1, isBot: true },
+          { seatIndex: 2, name: 'El Chajá', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 2, isBot: true },
+          { seatIndex: 3, name: 'El Zorro', team: 1 as const, avatar: '😼', isMe: mySeatIdx === 3, isBot: true },
+        ] : [
+          { seatIndex: 0, name: config.playerName || 'Vos', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 0, isBot: false },
+          { seatIndex: 1, name: config.opponentName || 'Don Florencio', team: 1 as const, avatar: '😎', isMe: mySeatIdx === 1, isBot: true },
+          { seatIndex: 2, name: 'El Chajá', team: 0 as const, avatar: '🤠', isMe: mySeatIdx === 2, isBot: true },
+          { seatIndex: 3, name: 'El Zorro', team: 1 as const, avatar: '😼', isMe: mySeatIdx === 3, isBot: true },
+          { seatIndex: 4, name: 'Martín Fierro', team: 0 as const, avatar: '🧉', isMe: mySeatIdx === 4, isBot: true },
+          { seatIndex: 5, name: 'Don Segundo', team: 1 as const, avatar: '🐎', isMe: mySeatIdx === 5, isBot: true },
+        ])
+  ), [matchType, config.seats, config.playerName, config.opponentName, mySeatIdx]);
 
   // ─── Refs "vivos" ───────────────────────────────────────────────
   // Los timers y los mensajes de red corren mucho después del render que los
@@ -139,6 +141,21 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const oppSpeechTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const multiSpeechTimersRef = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const centerBannerTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const gestureTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const oppGestureTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const botChatTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const chatScrollTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cutTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const partnerSenaTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const replaceTimer = (
+    ref: React.MutableRefObject<ReturnType<typeof setTimeout> | undefined>,
+    fn: () => void,
+    ms: number
+  ) => {
+    if (ref.current) clearTimeout(ref.current);
+    ref.current = setTimeout(fn, ms);
+  };
 
   const multiHandsRef = useRef<CardType[][]>([]);
   const multiInitialHandsRef = useRef<CardType[][]>([]);
@@ -338,15 +355,16 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const [initialPlayerHand, setInitialPlayerHand] = useState<CardType[]>([]);
   const [initialOppHand, setInitialOppHand] = useState<CardType[]>([]);
 
-  // En pasa-y-juega no se muestran mis cartas mientras le toca al rival
-  const hideMyCards = config.mode === 'local' && (pendingCall ? pendingCall.caller === 'player' : turn === 'opponent');
-
-  const myEnvidoPoints = calculateEnvido(initialPlayerHand.length === 3 ? initialPlayerHand : playerHand);
+  const myEnvidoPoints = useMemo(
+    () => calculateEnvido(initialPlayerHand.length === 3 ? initialPlayerHand : playerHand),
+    [initialPlayerHand, playerHand]
+  );
 
   const handleShuffleAndCut = () => {
+    if (isShufflingDeck) return;
     soundShuffle();
     setIsShufflingDeck(true);
-    setTimeout(() => {
+    replaceTimer(cutTimerRef, () => {
       setIsShufflingDeck(false);
       const sample = dealHands();
       const pCard = sample.playerHand[0];
@@ -466,7 +484,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       ];
       return next.length > 50 ? next.slice(next.length - 50) : next;
     });
-    setTimeout(() => {
+    replaceTimer(chatScrollTimerRef, () => {
       if (chatScrollRef.current) {
         chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
       }
@@ -547,7 +565,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       else if (lower.includes('hola') || lower.includes('buenas')) reply = '¡Buenas! Servite un mate que repartimos.';
       else if (lower.includes('vamos') || lower.includes('dale')) reply = '¡Dale que esto está picante!';
 
-      setTimeout(() => {
+      replaceTimer(botChatTimerRef, () => {
         if (matchOverRef.current) return;
         const botName = isMulti ? (defaultMultiSeats[1]?.name || 'Rival') : (config.opponentName || 'Don Florencio');
         appendChat(botName, reply, false, 'chat');
@@ -571,12 +589,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   const triggerCenterBanner = (text: string, sub?: string, type: string = 'win', duration: number = 3600) => {
     setCenterBanner({ text, sub, type });
-    if (centerBannerTimerRef.current) clearTimeout(centerBannerTimerRef.current);
-    centerBannerTimerRef.current = setTimeout(() => setCenterBanner(null), duration);
-  };
-
-  const showSpeech = (text: string, type: string = 'canto') => {
-    triggerOppSpeech(text, type);
+    replaceTimer(centerBannerTimerRef, () => setCenterBanner(null), duration);
   };
 
   // ─── Utilidades de partida ─────────────────────────────────────
@@ -1458,16 +1471,27 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     startNewRound('player');
   }, []);
 
-  // Cancelar timers pendientes al salir del tablero
+  // Cancelar todos los timers pendientes al salir del tablero
   useEffect(() => {
     return () => {
       timersRef.current.forEach(clearTimeout);
       timersRef.current = [];
-      if (envidoModalTimerRef.current) clearTimeout(envidoModalTimerRef.current);
-      if (playerSpeechTimerRef.current) clearTimeout(playerSpeechTimerRef.current);
-      if (oppSpeechTimerRef.current) clearTimeout(oppSpeechTimerRef.current);
+      [
+        toastTimerRef,
+        envidoModalTimerRef,
+        playerSpeechTimerRef,
+        oppSpeechTimerRef,
+        centerBannerTimerRef,
+        gestureTimerRef,
+        oppGestureTimerRef,
+        botChatTimerRef,
+        chatScrollTimerRef,
+        cutTimerRef,
+        partnerSenaTimerRef,
+      ].forEach(ref => {
+        if (ref.current) clearTimeout(ref.current);
+      });
       Object.values(multiSpeechTimersRef.current).forEach(clearTimeout);
-      if (centerBannerTimerRef.current) clearTimeout(centerBannerTimerRef.current);
     };
   }, []);
 
@@ -1545,7 +1569,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       case 'SENA': {
         const gesture = msg.gesture || msg.sena?.match(/[\p{Emoji}\u200d]+/gu)?.[0] || '😉';
         setOppGesture(gesture);
-        setTimeout(() => setOppGesture(null), 2500);
+        replaceTimer(oppGestureTimerRef, () => setOppGesture(null), 2500);
         break;
       }
       case 'CHAT': {
@@ -1778,11 +1802,13 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
   };
 
-  // Se re-registra en cada render, y además todo lo que lee son refs.
+  const handleNetMsgRef = useRef(handleNetMsg);
+  handleNetMsgRef.current = handleNetMsg;
+
   useEffect(() => {
     if (config.mode !== 'online' || !network) return;
-    network.setMessageCallback(handleNetMsg);
-  });
+    network.setMessageCallback((msg) => handleNetMsgRef.current(msg));
+  }, [config.mode, network]);
 
   // ─── Playing a card ─────────────────────────────────────────────
   const handlePlayCard = (index: number) => {
@@ -2555,7 +2581,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     setMobileSenasOpen(false);
     soundButton();
     setPlayerGesture(gesture);
-    setTimeout(() => setPlayerGesture(null), 2500);
+    replaceTimer(gestureTimerRef, () => setPlayerGesture(null), 2500);
 
     if (config.mode === 'online' && network) {
       if (isMulti) {
@@ -2575,7 +2601,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     if (isMulti) {
       const partnerSeat = defaultMultiSeats.findIndex((s, idx) => s.team === myTeam && idx !== mySeatIdx);
       if (partnerSeat >= 0) {
-        setTimeout(() => {
+        replaceTimer(partnerSenaTimerRef, () => {
           triggerSeatSpeech(partnerSeat, `${gesture} 👍`, 'canto', 2000);
         }, 700);
       }
@@ -3243,7 +3269,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               </div>
 
               <PlayerHandsHoldingCards
-                cards={hideMyCards ? [] : playerHand}
+                cards={playerHand}
                 onPlayCard={handlePlayCard}
                 canPlay={canPlayCard}
                 isDesktop={false}

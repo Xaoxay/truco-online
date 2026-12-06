@@ -54,7 +54,7 @@ const suitColors: Record<string, string> = {
 };
 
 /** Frente del Naipe Español (Imágenes Oficiales Fournier con Triple Fallback) */
-export function CardFace({ card, onClick, disabled, small, className = '' }: CardProps) {
+export const CardFace = React.memo(function CardFace({ card, onClick, disabled, small, className = '' }: CardProps) {
   const isMacho = card.num === 1 && card.suit === 'espada';
   const isHembra = card.num === 1 && card.suit === 'basto';
   const isSieteBravo = card.num === 7 && (card.suit === 'espada' || card.suit === 'oro');
@@ -158,10 +158,10 @@ export function CardFace({ card, onClick, disabled, small, className = '' }: Car
       {isBrava && <div className="card-brava-glow-border" aria-hidden="true" />}
     </button>
   );
-}
+});
 
 /** Dorso del Naipe Español (Dorso Gaucho Tradicional) */
-export function CardBack({ small, className = '' }: { small?: boolean; className?: string }) {
+export const CardBack = React.memo(function CardBack({ small, className = '' }: { small?: boolean; className?: string }) {
   const [src, setSrc] = useState(getCardBackUrl);
   const [attempt, setAttempt] = useState(0);
 
@@ -206,4 +206,4 @@ export function CardBack({ small, className = '' }: { small?: boolean; className
       )}
     </div>
   );
-}
+});

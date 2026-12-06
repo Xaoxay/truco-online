@@ -1,14 +1,15 @@
 // ─── Truco Criollo Web & Mobile App Entrypoint ──────────────────
-import React, { useEffect, useState, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import HomeScreen from './components/HomeScreen';
-import GameBoard from './components/GameBoard';
-import OnlineLobby from './components/OnlineLobby';
-import JoinModal from './components/JoinModal';
-import RoomsModal from './components/RoomsModal';
-import ClassicAnotador from './components/ClassicAnotador';
 import { TrucoNetwork, type NetworkStatus, type NetworkMessage } from './engine/network';
 import type { RoomConfig, HostedRoomSummary } from './engine/types';
+
+const GameBoard = lazy(() => import('./components/GameBoard'));
+const OnlineLobby = lazy(() => import('./components/OnlineLobby'));
+const JoinModal = lazy(() => import('./components/JoinModal'));
+const RoomsModal = lazy(() => import('./components/RoomsModal'));
+const ClassicAnotador = lazy(() => import('./components/ClassicAnotador'));
 
 import './style.css';
 import './gaucho.css';
@@ -573,6 +574,8 @@ function MainApp() {
     setView('home');
   };
 
+  const hostedRoomCodes = useMemo(() => hostedRooms.map(r => r.roomCode), [hostedRooms]);
+
   return (
     <div className={`app-viewport ${desktopLayout ? 'desktop-view' : ''}`}>
       {view === 'home' && (
@@ -592,7 +595,8 @@ function MainApp() {
         />
       )}
 
-      {view === 'lobby' && (
+      <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#160904' }} aria-hidden="true" />}>
+        {view === 'lobby' && (
         <OnlineLobby
           roomCode={roomCode}
           isHost={isHost}
@@ -696,29 +700,34 @@ function MainApp() {
       )}
 
       {/* Discover Public Online Rooms Modal */}
-      <RoomsModal
-        open={roomsModalOpen}
-        onClose={() => setRoomsModalOpen(false)}
-        onJoinRoom={handleJoinOnlineRoom}
-        onOpenCodeModal={() => setJoinModalOpen(true)}
-        onCreateRoom={handleCreateOnlineRoom}
-        hostedRoomCodes={hostedRooms.map(r => r.roomCode)}
-      />
+      {roomsModalOpen && (
+        <RoomsModal
+          open={roomsModalOpen}
+          onClose={() => setRoomsModalOpen(false)}
+          onJoinRoom={handleJoinOnlineRoom}
+          onOpenCodeModal={() => setJoinModalOpen(true)}
+          onCreateRoom={handleCreateOnlineRoom}
+          hostedRoomCodes={hostedRoomCodes}
+        />
+      )}
 
       {/* Join Room Modal */}
-      <JoinModal
-        open={joinModalOpen}
-        initialCode={initialRoomCode}
-        onClose={() => setJoinModalOpen(false)}
-        onJoin={handleJoinOnlineRoom}
-      />
+      {joinModalOpen && (
+        <JoinModal
+          open={joinModalOpen}
+          initialCode={initialRoomCode}
+          onClose={() => setJoinModalOpen(false)}
+          onJoin={handleJoinOnlineRoom}
+        />
+      )}
+      </Suspense>
     </div>
   );
 }
 
-const rootEl = document.getElementById('root');
+const rootEl = document.getElementById('root') as (HTMLElement & { __trucoRoot?: ReturnType<typeof createRoot> }) | null;
 if (rootEl) {
-  const root = createRoot(rootEl);
+  const root = rootEl.__trucoRoot ?? (rootEl.__trucoRoot = createRoot(rootEl));
   root.render(
     <React.StrictMode>
       <AppErrorBoundary>
