@@ -6285,162 +6285,424 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   margin-right: 4px;
 }
 
-/* Centro limpio en Multi (2v2 y 3v3) en PC: cartas directo sobre madera POV */
-.desktop-board-layout .table-felt-multi::before {
+/* =========================================================================
+   DISEÑO POV TRUCO GAUCHO (2v2 RECTANGULAR PERSPECTIVA · 3v3 MESA DE 6)
+   ========================================================================= */
+
+/* Escenario principal multi (Gauchos alrededor + mesa de madera POV al frente) */
+.multi-table-stage.pov-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pov-top-seats {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(14px, 2.5vw, 34px);
+  z-index: 5;
+  margin-bottom: -12px;
+  pointer-events: auto;
+}
+
+/* En los asientos superiores el nombre va arriba del sombrero (Estilo Idea A/B/C) para no taparse con el borde */
+.pov-top-seats .gaucho-seat-figure {
+  flex-direction: column-reverse;
+}
+
+.pov-table-middle-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+}
+
+.pov-side-seat {
+  position: relative;
+  z-index: 12;
+  flex: 0 0 auto;
+}
+
+/* Figuras de Gauchos ilustrados sentados en la mesa */
+.gaucho-seat-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+  transition: transform 0.2s ease;
+}
+
+.gaucho-seat-figure.is-turn {
+  transform: translateY(-2px);
+}
+
+.gaucho-bust-svg-wrap {
+  position: relative;
+  width: 82px;
+  height: 72px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.gaucho-seat-figure.is-compact .gaucho-bust-svg-wrap {
+  width: 68px;
+  height: 60px;
+}
+
+.gaucho-bust-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.72));
+}
+
+.gaucho-turn-aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.34) 0%, transparent 70%);
+  animation: pulse 1s infinite alternate;
+  pointer-events: none;
+}
+
+.gaucho-held-cards {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.gaucho-held-card-mini {
+  width: 14px;
+  height: 20px;
+  margin-left: -7px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+}
+
+.gaucho-held-card-mini:first-child {
+  margin-left: 0;
+}
+
+.gaucho-held-card-mini .card-back-argentina {
+  width: 14px !important;
+  height: 20px !important;
+  border-radius: 3px !important;
+  border-width: 1px !important;
+}
+
+.gaucho-mano-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+  color: #291103;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid #fffbeb;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+  z-index: 6;
+}
+
+.gaucho-seat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 7, 3, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.65);
+  z-index: 6;
+}
+
+.gaucho-seat-label.side-my {
+  border-color: rgba(59, 130, 246, 0.7);
+}
+
+.gaucho-seat-label.side-opp {
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+.gaucho-label-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fef3c7;
+  white-space: nowrap;
+}
+
+.gaucho-label-team {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 999px;
+}
+
+.gaucho-seat-label.side-my .gaucho-label-team {
+  background: rgba(37, 99, 235, 0.35);
+  color: #93c5fd;
+}
+
+.gaucho-seat-label.side-opp .gaucho-label-team {
+  background: rgba(220, 38, 38, 0.35);
+  color: #fca5a5;
+}
+
+/* Superficie de tablones POV dentro de la mesa */
+.table-felt-multi.pov-wooden-table {
+  position: relative !important;
+  overflow: visible !important;
+  border-color: #966b30 !important;
+}
+
+.table-felt-multi.pov-wooden-table::before {
   display: none !important;
 }
 
-.desktop-board-layout .table-row-top {
-  gap: 14px !important;
-  margin-bottom: 4px !important;
-  flex-shrink: 0;
+.pov-wood-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(255, 212, 160, 0.18) 0%, transparent 56%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 222, 175, 0.04) 0px,
+      rgba(255, 222, 175, 0.04) 48px,
+      rgba(0, 0, 0, 0.16) 48px,
+      rgba(0, 0, 0, 0.16) 50px
+    ),
+    linear-gradient(180deg, #623516 0%, #864e26 52%, #9a5b2d 100%);
+  box-shadow:
+    inset 0 6px 18px rgba(255, 222, 175, 0.16),
+    inset 0 -14px 28px rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+  z-index: 0;
 }
 
-.desktop-board-layout .table-row-middle {
-  margin: 2px 0 !important;
-  min-height: 0 !important;
-  flex: 1 1 auto !important;
-  gap: 10px;
-}
-
-.desktop-board-layout .seat-avatar-wrap {
-  width: 40px !important;
-  height: 40px !important;
-  font-size: 19px !important;
-}
-
-.desktop-board-layout .seat-station .seat-fanned-hand,
-.desktop-board-layout .seat-fanned-hand {
-  height: 22px !important;
-  margin-top: 2px !important;
-  margin-bottom: 0 !important;
-  transform: none !important;
-}
-
-.desktop-board-layout .seat-mini-card-wrapper {
-  width: 17px !important;
-  height: 24px !important;
-  margin-left: -8px !important;
-}
-
-.desktop-board-layout .table-center-felt-cards {
-  max-width: 430px !important;
-  min-height: 0 !important;
-  height: auto !important;
-  padding: 4px 10px !important;
+/* Centro libre de cartas lanzadas directo sobre la madera */
+.pov-center-cards {
+  position: relative;
+  z-index: 5;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px !important;
 }
 
-.desktop-board-layout .turn-flow-ring {
-  display: none !important;
+.pov-played-cards-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 76px;
 }
 
-.desktop-board-layout .trick-felt-badge {
-  font-size: 11.5px !important;
-  padding: 3px 14px !important;
-  border-radius: 999px !important;
-  margin-bottom: 6px !important;
-  background: rgba(20, 10, 4, 0.76) !important;
-  border: 1px solid rgba(244, 196, 48, 0.36) !important;
-  color: #fef3c7 !important;
+.pov-played-card-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.22s ease;
+  animation: dropCard 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.25);
 }
 
-.desktop-board-layout .trick-felt-badge.is-my-turn {
-  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%) !important;
-  color: #281103 !important;
-  border-color: #fffbeb !important;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.45) !important;
+.pov-played-card-frame {
+  width: 54px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.desktop-board-layout .fixed-trick-grid {
-  gap: 7px !important;
-  transform: perspective(760px) rotateX(9deg);
+.pov-played-card-frame .truco-card-argentina {
+  width: 54px !important;
+  height: 78px !important;
+  border-radius: 7px !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.68) !important;
 }
 
-.desktop-board-layout .table-felt-multi .table-played-card {
-  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.72) !important;
-}
-
-.desktop-board-layout .fixed-grid-row {
-  gap: 12px !important;
-}
-
-.desktop-board-layout .fixed-trick-slot {
-  gap: 3px !important;
-}
-
-.desktop-board-layout .fixed-trick-slot .slot-owner-tag {
-  font-size: 10px !important;
+.pov-played-card-item .slot-owner-tag {
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
   padding: 1px 7px !important;
   border-radius: 999px !important;
-  font-weight: 800 !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  white-space: nowrap;
 }
 
-.desktop-board-layout .fixed-slot-card-box,
-.desktop-board-layout .fixed-slot-card-box .truco-card-argentina,
-.desktop-board-layout .fixed-slot-card-box .truco-card-argentina.small-card,
-.desktop-board-layout .empty-wood-slot {
-  width: 58px !important;
-  height: 84px !important;
-  border-radius: 8px !important;
+.pov-played-card-item .slot-owner-tag.side-my-team {
+  color: #bfdbfe !important;
+  background: rgba(15, 29, 58, 0.88) !important;
+  border-color: rgba(59, 130, 246, 0.65) !important;
 }
 
-.desktop-board-layout .match-3v3 .fixed-slot-card-box,
-.desktop-board-layout .match-3v3 .fixed-slot-card-box .truco-card-argentina,
-.desktop-board-layout .match-3v3 .fixed-slot-card-box .truco-card-argentina.small-card,
-.desktop-board-layout .match-3v3 .empty-wood-slot {
-  width: 50px !important;
-  height: 74px !important;
-  border-radius: 7px !important;
+.pov-played-card-item .slot-owner-tag.side-opp-team {
+  color: #fecaca !important;
+  background: rgba(56, 16, 16, 0.88) !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
 }
 
-.desktop-board-layout .match-2v2 .fixed-grid-row {
-  gap: 9px !important;
+.pov-center-cards .trick-felt-badge {
+  font-size: 11.5px !important;
+  font-weight: 800;
+  padding: 4px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(20, 10, 4, 0.78) !important;
+  border: 1px solid rgba(244, 196, 48, 0.4) !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
-.desktop-board-layout .match-2v2 .table-felt-deck-carrier.deck-dock-mano-0:not(.deck-center-stage) {
-  bottom: 12px !important;
-  left: 90px !important;
+.pov-center-cards .trick-felt-badge.is-my-turn {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%) !important;
+  color: #2b1102 !important;
+  border-color: #fffbeb !important;
+}
+
+/* Botonera cálida estilo Gaucho (Idea A/B/C/D) en 2v2 y 3v3 */
+.mode-multi .player-callouts-bar .btn-callout {
+  background: linear-gradient(180deg, #f3dec0 0%, #d4b07e 100%) !important;
+  color: #291103 !important;
+  border: 1.5px solid #966b30 !important;
+  box-shadow: 0 3px 0 #5b3e17, 0 5px 10px rgba(0, 0, 0, 0.45) !important;
+  font-weight: 900 !important;
+}
+
+.mode-multi .player-callouts-bar .btn-callout.truco-action {
+  background: linear-gradient(180deg, #fde68a 0%, #d97706 100%) !important;
+  border-color: #fef08a !important;
+  color: #240f02 !important;
+}
+
+.mode-multi .player-callouts-bar .btn-callout.quiero-action {
+  background: linear-gradient(180deg, #bbf7d0 0%, #22c55e 100%) !important;
+  border-color: #dcfce7 !important;
+  color: #052e16 !important;
+}
+
+.mode-multi .player-callouts-bar .btn-callout.no-quiero-action,
+.mode-multi .player-callouts-bar .btn-callout.mazo-btn {
+  background: linear-gradient(180deg, #e7c9a0 0%, #b78550 100%) !important;
+  color: #261003 !important;
+}
+
+/* ─── PC (1280x800): Escenario 3D Gaucho POV + Pedestal + Anotador/Chat ─── */
+.desktop-board-layout .mode-multi .multi-table-stage.pov-stage {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  max-width: calc(100vw - 492px);
+}
+
+.desktop-board-layout .pov-top-seats {
+  margin-bottom: -18px;
+  gap: 18px;
+}
+
+.desktop-board-layout .pov-table-middle-band {
+  gap: 10px;
+}
+
+.desktop-board-layout .table-felt-multi.pov-wooden-table {
+  width: clamp(470px, 41vw, 590px) !important;
+  min-height: 222px !important;
+  max-height: 256px !important;
+  margin: 0 !important;
+  padding: 14px 20px !important;
+  transform: perspective(900px) rotateX(15deg) !important;
+  transform-origin: center 58% !important;
+  border: 10px solid #966b30 !important;
+  border-radius: 20px !important;
+  background: #4e2810 !important;
+  box-shadow:
+    0 12px 0 #5b3e17,
+    0 24px 50px rgba(0, 0, 0, 0.9) !important;
+}
+
+.desktop-board-layout .table-felt-multi.pov-wooden-table.match-3v3 {
+  width: clamp(480px, 42vw, 600px) !important;
+  min-height: 238px !important;
+  max-height: 274px !important;
+  border-radius: 46% / 40% !important;
+  padding: 16px 32px !important;
+}
+
+.desktop-board-layout .pov-wooden-table .table-prop-mate {
+  top: auto !important;
+  bottom: 14px !important;
+  left: 16px !important;
+}
+
+.desktop-board-layout .pov-wooden-table .table-prop-fosforos {
+  top: auto !important;
+  bottom: 16px !important;
+  right: 16px !important;
+}
+
+.desktop-board-layout .pov-wooden-table.match-3v3 .table-prop-mate {
+  left: 20% !important;
+}
+
+.desktop-board-layout .pov-wooden-table.match-3v3 .table-prop-fosforos {
+  right: 20% !important;
+}
+
+.desktop-board-layout .pov-wooden-table .table-felt-deck-carrier.deck-dock-mano-0:not(.deck-center-stage) {
+  bottom: 14px !important;
+  left: 68px !important;
   right: auto !important;
 }
 
-.desktop-board-layout .match-2v2 .table-felt-deck-carrier.deck-dock-mano-1:not(.deck-center-stage) {
-  bottom: 12px !important;
-  right: 90px !important;
+.desktop-board-layout .pov-wooden-table .table-felt-deck-carrier.deck-dock-mano-1:not(.deck-center-stage) {
+  bottom: 14px !important;
+  right: 68px !important;
   left: auto !important;
 }
 
-.desktop-board-layout .match-2v2 .table-felt-deck-carrier.deck-dock-mano-2:not(.deck-center-stage) {
+.desktop-board-layout .pov-wooden-table .table-felt-deck-carrier.deck-dock-mano-2:not(.deck-center-stage) {
   top: 12px !important;
-  right: 30% !important;
+  right: 68px !important;
+  left: auto !important;
 }
 
-.desktop-board-layout .match-2v2 .table-felt-deck-carrier.deck-dock-mano-3:not(.deck-center-stage) {
+.desktop-board-layout .pov-wooden-table .table-felt-deck-carrier.deck-dock-mano-3:not(.deck-center-stage) {
   top: 12px !important;
-  left: 90px !important;
+  left: 68px !important;
   right: auto !important;
 }
 
-.desktop-board-layout .match-3v3 .table-felt-deck-carrier.deck-dock-mano-0:not(.deck-center-stage) {
-  bottom: 16px !important;
-  left: 13% !important;
+.desktop-board-layout .pov-played-card-frame {
+  width: 60px;
+  height: 86px;
 }
 
-.desktop-board-layout .match-3v3 .table-felt-deck-carrier.deck-dock-mano-1:not(.deck-center-stage) {
-  bottom: 16px !important;
-  right: 13% !important;
-}
-
-.desktop-board-layout .match-3v3 .table-felt-deck-carrier.deck-dock-mano-2:not(.deck-center-stage) {
-  top: 22% !important;
-  right: 9% !important;
-}
-
-.desktop-board-layout .match-3v3 .table-felt-deck-carrier.deck-dock-mano-5:not(.deck-center-stage) {
-  top: 22% !important;
-  left: 9% !important;
+.desktop-board-layout .pov-played-card-frame .truco-card-argentina {
+  width: 60px !important;
+  height: 86px !important;
 }
 
 .desktop-board-layout .mode-multi .player-mat-tray {
@@ -6624,190 +6886,131 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   display: none !important;
 }
 
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi {
-  width: 97% !important;
+/* MÓVIL 2D POV: MESA RECEDENTE CON GAUCHOS SENTADOS ALREDEDOR (Idea A/B/C) */
+.game-layout-wrapper:not(.desktop-board-layout) .multi-table-stage.pov-stage {
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding-top: 2px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-top-seats {
+  gap: 10px !important;
+  margin-bottom: -10px !important;
+  z-index: 5 !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-stage.pov-3v3 .gaucho-bust-svg-wrap {
+  width: 58px !important;
+  height: 52px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-stage.pov-2v2 .gaucho-bust-svg-wrap {
+  width: 66px !important;
+  height: 58px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .gaucho-label-name {
+  font-size: 9.5px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-table-middle-band {
+  position: relative !important;
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-side-seat {
+  position: absolute !important;
+  z-index: 14 !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-2v2 .pov-side-left {
+  top: -12px;
+  left: 6px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-2v2 .pov-side-right {
+  top: -12px;
+  right: 6px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-3v3 .pov-side-left {
+  bottom: 72px;
+  left: 2px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-3v3 .pov-side-right {
+  bottom: 72px;
+  right: 2px;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi.pov-wooden-table {
+  width: 96% !important;
   max-width: 374px !important;
   flex: 1 1 auto !important;
   min-height: 0 !important;
-  margin: 2px auto !important;
-  padding: 10px 8px 12px !important;
+  margin: 0 auto !important;
+  padding: 54px 10px 16px !important;
   transform: none !important;
-  border-radius: 20px !important;
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(255, 206, 144, 0.14) 0%, transparent 56%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 214, 160, 0.03) 0px,
-      rgba(255, 214, 160, 0.03) 44px,
-      rgba(0, 0, 0, 0.12) 44px,
-      rgba(0, 0, 0, 0.12) 46px
-    ),
-    radial-gradient(ellipse at 50% 45%, #72411e 0%, #522a11 55%, #2f1608 100%) !important;
+  border-radius: 24px 24px 16px 16px !important;
   border: 6px solid #966b30 !important;
   box-shadow:
-    0 5px 0 #5b3e17,
-    0 12px 24px rgba(0, 0, 0, 0.84),
-    inset 0 0 18px rgba(0, 0, 0, 0.65) !important;
-  justify-content: flex-start !important;
-  gap: 6px !important;
+    0 4px 0 #5b3e17,
+    0 12px 24px rgba(0, 0, 0, 0.84) !important;
+  justify-content: center !important;
+  z-index: 8 !important;
 }
 
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi.match-3v3 {
-  border-radius: 44px !important;
-  padding: 12px 10px 14px !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi::before {
-  display: none !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-row-top {
-  gap: 10px !important;
-  width: 100%;
-  flex-wrap: nowrap !important;
-  justify-content: center;
-  margin-bottom: 0 !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-avatar-wrap {
-  width: 30px !important;
-  height: 30px !important;
-  font-size: 14px !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-name-pill {
-  padding: 1px 7px !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-name {
-  font-size: 9.5px !important;
-  max-width: 60px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-fanned-hand {
-  display: none !important;
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi.pov-wooden-table.match-3v3 {
+  border-radius: 50% / 36% !important;
+  padding: 36px 52px 24px !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .table-prop-mate {
-  transform: scale(0.72);
-  top: 12px !important;
-  left: 22% !important;
-  bottom: auto !important;
+  transform: scale(0.7);
+  bottom: 10px !important;
+  left: 56px !important;
+  top: auto !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .table-prop-fosforos {
-  transform: scale(0.72);
-  top: 16px !important;
-  right: 22% !important;
-  bottom: auto !important;
+  transform: scale(0.7);
+  bottom: 12px !important;
+  right: 52px !important;
+  top: auto !important;
 }
 
-.game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .table-prop-mate,
+.game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .table-prop-mate {
+  left: 34% !important;
+  bottom: 14px !important;
+}
+
 .game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .table-prop-fosforos {
-  display: none !important;
+  right: 34% !important;
+  bottom: 14px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-played-card-frame {
+  width: 48px !important;
+  height: 68px !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .pov-played-card-frame .truco-card-argentina {
+  width: 48px !important;
+  height: 68px !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .mode-multi .quick-throw-cards-bar.player-quick-throw {
   display: none !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .seat-mini-card-wrapper {
-  width: 14px !important;
-  height: 20px !important;
-  margin-left: -6px !important;
-}
-
-/* Fila central en 2 sub-filas para móvil: laterales arriba, grilla de cartas al 100% abajo */
-.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
-  grid-template-rows: auto 1fr !important;
-  row-gap: 6px !important;
-  column-gap: 6px !important;
-  align-items: center !important;
-  width: 100% !important;
-  margin: 0 !important;
-  flex: 1 1 auto !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle .seat-station.seat-left {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle .seat-station.seat-right {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .table-row-middle .table-center-felt-cards {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  align-self: center !important;
-  margin-top: -18px !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  padding: 4px 4px !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .turn-flow-ring {
-  display: none !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .trick-felt-header {
-  margin-bottom: 5px !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .trick-felt-badge {
-  font-size: 10.5px !important;
-  padding: 2px 12px !important;
-  border-radius: 999px !important;
-  white-space: nowrap !important;
-  background: rgba(20, 10, 4, 0.78) !important;
-  border: 1px solid rgba(244, 196, 48, 0.35) !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .trick-felt-badge.is-my-turn {
-  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%) !important;
-  color: #281103 !important;
-  border-color: #fffbeb !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .fixed-trick-grid {
-  gap: 5px !important;
-  width: 100% !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .fixed-grid-row {
-  gap: 8px !important;
-  width: 100% !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .fixed-slot-card-box,
-.game-layout-wrapper:not(.desktop-board-layout) .fixed-slot-card-box .truco-card-argentina,
-.game-layout-wrapper:not(.desktop-board-layout) .fixed-slot-card-box .truco-card-argentina.small-card,
-.game-layout-wrapper:not(.desktop-board-layout) .empty-wood-slot {
-  width: 48px !important;
-  height: 68px !important;
-  border-radius: 6px !important;
-}
-
-.game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .fixed-slot-card-box,
-.game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .fixed-slot-card-box .truco-card-argentina,
-.game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .fixed-slot-card-box .truco-card-argentina.small-card,
-.game-layout-wrapper:not(.desktop-board-layout) .match-3v3 .empty-wood-slot {
-  width: 44px !important;
-  height: 62px !important;
-  border-radius: 6px !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .table-felt-deck-carrier:not(.deck-center-stage) {
@@ -6815,17 +7018,27 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .table-felt-deck-carrier.deck-dock-mano-0:not(.deck-center-stage) {
-  bottom: 6px !important;
-  left: 8px !important;
+  bottom: 8px !important;
+  left: 14px !important;
   top: auto !important;
   right: auto !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi .table-felt-deck-carrier.deck-dock-mano-1:not(.deck-center-stage) {
-  bottom: 6px !important;
-  right: 8px !important;
+  bottom: 8px !important;
+  right: 14px !important;
   top: auto !important;
   left: auto !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi.match-3v3 .table-felt-deck-carrier.deck-dock-mano-0:not(.deck-center-stage) {
+  bottom: 18px !important;
+  left: 22% !important;
+}
+
+.game-layout-wrapper:not(.desktop-board-layout) .table-felt-multi.match-3v3 .table-felt-deck-carrier.deck-dock-mano-1:not(.deck-center-stage) {
+  bottom: 18px !important;
+  right: 22% !important;
 }
 
 .game-layout-wrapper:not(.desktop-board-layout) .mode-multi .player-hands-holder {

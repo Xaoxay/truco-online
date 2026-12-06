@@ -3,6 +3,7 @@ import type { Card as CardType, PlayerId, TrucoLevel, EnvidoType, RoomConfig, Ro
 import { otherPlayer } from '../engine/types';
 import { CardFace, CardBack, getPublicUrl } from './Card';
 import { PlayerHandsHoldingCards, OpponentHandsHoldingCards } from './HandsHoldingCards';
+import { GauchoBust } from './GauchoCharacter';
 import { TableDeck, CutModal } from './TableDeck';
 import ScoreSheet, { PhaseDisplay } from './ScoreSheet';
 import {
@@ -2573,7 +2574,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
   };
 
-  const renderSeatStation = (seatIdx: number, orientation: 'top' | 'left' | 'right' = 'top') => {
+  const renderSeatStation = (
+    seatIdx: number,
+    orientation: 'top' | 'left' | 'right' | 'top-left' | 'top-right' = 'top'
+  ) => {
     const seat = defaultMultiSeats[seatIdx];
     if (!seat) return null;
     const isTurn = currentTurnSeat === seatIdx;
@@ -2594,48 +2598,17 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           </div>
         )}
 
-        {/* Retrato circular limpio + etiqueta discreta (Estilo POV Mesa de Madera) */}
-        <div className="seat-portrait-stack">
-          <div className={`seat-avatar-wrap ${sideClass}`}>
-            <span className="seat-avatar">{seat.avatar}</span>
-            {isTurn && <span className="seat-turn-ring-glow" />}
-            {isMano && <span className="seat-mano-badge" title="Mano de la ronda">🖐️</span>}
-            <span className="seat-count-chip" title={`${cardsCount} cartas`}>{cardsCount}</span>
-          </div>
-
-          <div className={`seat-name-pill ${sideClass}`}>
-            <span className="seat-name">{getShortSeatName(seat.name, seat.isMe)}</span>
-            {isTurn && <span className="seat-turn-dot" aria-hidden="true" />}
-          </div>
-
-          {/* Mini abanico de naipes boca abajo delante del jugador sobre la madera */}
-          {cardsCount > 0 && (
-            <div className={`seat-fanned-hand hand-dir-${orientation}`}>
-              {Array.from({ length: cardsCount }).map((_, cIdx) => {
-                let angle = 0;
-                let offset = 0;
-                if (cardsCount === 3) {
-                  angle = cIdx === 0 ? -12 : cIdx === 1 ? 0 : 12;
-                  offset = cIdx === 1 ? -3 : 0;
-                } else if (cardsCount === 2) {
-                  angle = cIdx === 0 ? -8 : 8;
-                }
-                return (
-                  <div
-                    key={cIdx}
-                    className="seat-mini-card-wrapper"
-                    style={{
-                      transform: `rotate(${angle}deg) translateY(${offset}px)`,
-                      zIndex: cIdx + 1,
-                    }}
-                  >
-                    <CardBack small />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <GauchoBust
+          name={getShortSeatName(seat.name, seat.isMe)}
+          avatar={seat.avatar}
+          seatIndex={seatIdx}
+          teamSide={isMySide ? 'my' : 'opp'}
+          cardsCount={cardsCount}
+          isTurn={isTurn}
+          isMano={isMano}
+          positionRole={orientation}
+          compact={matchType === '3v3' || !isDesktop}
+        />
       </div>
     );
   };
@@ -2649,31 +2622,28 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     return clean.split(' ')[0];
   };
 
-  const renderFixedTrickSlot = (seatIdx: number) => {
-    const seat = defaultMultiSeats[seatIdx];
-    if (!seat) return null;
-    const play = currentTrickPlays.find(p => p.seatIndex === seatIdx);
-    const isTurn = currentTurnSeat === seatIdx;
-    const isMySide = seat.team === myTeam;
+  const renderPlayedCardOnWood = (play: {
+    seatIndex: number;
+    team: 0 | 1;
+    card: CardType;
+    playerName: string;
+  }, idx: number) => {
+    const seat = defaultMultiSeats[play.seatIndex];
+    const isMySide = play.team === myTeam;
     const sideClass = isMySide ? 'side-my-team' : 'side-opp-team';
+    const tilt = idx % 2 === 0 ? -3 : 3;
 
     return (
       <div
-        key={seatIdx}
-        className={`fixed-trick-slot seat-slot-${seatIdx} team-${seat.team} ${sideClass} ${isTurn ? 'is-waiting-turn' : ''} ${play ? 'has-card' : 'empty'}`}
-        title={`Lugar de ${seat.name}`}
+        key={`${play.seatIndex}-${play.card.id}`}
+        className={`pov-played-card-item ${sideClass}`}
+        style={{ transform: `rotate(${tilt}deg)` }}
       >
-        <div className="fixed-slot-card-box">
-          {play ? (
-            <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
-          ) : (
-            <div className={`empty-wood-slot ${isTurn ? 'turn-active' : ''}`} aria-hidden="true">
-              {isTurn && <span className="placeholder-turn-dot" />}
-            </div>
-          )}
+        <div className="pov-played-card-frame">
+          <CardFace card={play.card} small={!isDesktop} disabled className="table-played-card fixed-card-active" />
         </div>
         <span className={`slot-owner-tag ${sideClass}`}>
-          {getShortSeatName(seat.name, seat.isMe)}
+          {getShortSeatName(seat?.name || play.playerName, seat?.isMe)}
         </span>
       </div>
     );
@@ -2929,125 +2899,112 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           </div>
         )}
 
-        {/* Center Felt / Table Area */}
+        {/* Center POV Wooden Table Scene (2v2 y 3v3) vs 1v1 */}
         {isMulti ? (
-          <div className="multi-table-stage">
-            <div className={`table-felt-multi match-${matchType}`}>
-
-            {/* Mazo que se desplaza: al centro en barajado/reparto, y luego a la izquierda del que empieza / derecha del que mezcló */}
-            {(() => {
-              const totalSeats = matchType === '2v2' ? 4 : 6;
-              const relManoSeat = (manoSeat - mySeatIdx + totalSeats) % totalSeats;
-              return (
-                <div
-                  className={`table-felt-deck-carrier deck-dock-mano-${relManoSeat} ${dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck ? 'deck-center-stage' : ''}`}
-                >
-                  <TableDeck
-                    onShuffleAndCut={handleShuffleAndCut}
-                    isShuffling={dealPhase === 'shuffling' || isShufflingDeck}
-                  />
-                </div>
-              );
-            })()}
-
-            {/* Animación de Naipes Volando desde el centro hacia cada jugador */}
-            {dealPhase === 'dealing' && (
-              <div className="dealing-flying-cards-overlay" aria-hidden="true">
-                {flyingCards.map(fc => {
-                  const totalSeats = matchType === '2v2' ? 4 : 6;
-                  const relTarget = (fc.targetSeat - mySeatIdx + totalSeats) % totalSeats;
-                  return (
-                    <div
-                      key={fc.id}
-                      className={`flying-deal-card deal-to-seat-${relTarget} match-${matchType}`}
-                    >
-                      <CardBack small />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Top Row: Partner (in 2v2) or Counter-Clockwise TopRight(+2) / TopCenter(+3) / TopLeft(+4) (in 3v3) */}
-            <div className="table-row-top">
+          <div className={`multi-table-stage pov-stage pov-${matchType}`}>
+            {/* Fila superior de gauchos sentados detrás del borde lejano de la mesa */}
+            <div className="pov-top-seats">
               {matchType === '2v2' ? (
                 renderSeatStation((mySeatIdx + 2) % 4, 'top')
               ) : (
                 <>
-                  {renderSeatStation((mySeatIdx + 4) % 6, 'top')}
+                  {renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
                   {renderSeatStation((mySeatIdx + 3) % 6, 'top')}
-                  {renderSeatStation((mySeatIdx + 2) % 6, 'top')}
+                  {renderSeatStation((mySeatIdx + 2) % 6, 'top-right')}
                 </>
               )}
             </div>
 
-            {/* Middle Row (Sentido Antihorario Argentino: Bottom(0) -> Right(+1) -> Top -> Left) */}
-            <div className="table-row-middle">
-              {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'left')}
-
-              {/* Detalles criollos en los bordes de madera: Mate y Fósforos */}
-              <div className="table-prop-mate" aria-hidden="true">
-                <svg viewBox="0 0 48 56" width="34" height="40">
-                  <line x1="30" y1="4" x2="21" y2="23" stroke="#d4d4d8" strokeWidth="3" strokeLinecap="round" />
-                  <circle cx="31" cy="4" r="2.2" fill="#e5e7eb" />
-                  <ellipse cx="22" cy="46" rx="12" ry="4" fill="rgba(0,0,0,0.42)" />
-                  <path d="M10 26 C10 42, 34 42, 34 26 L31 20 L13 20 Z" fill="#6f3f1d" stroke="#3a1e0a" strokeWidth="2" />
-                  <ellipse cx="22" cy="20" rx="10" ry="3.6" fill="#d4a373" stroke="#966b30" strokeWidth="1.5" />
-                  <ellipse cx="22" cy="20" rx="7.5" ry="2.4" fill="#3f6212" />
-                </svg>
-              </div>
-              <div className="table-prop-fosforos" aria-hidden="true">
-                <svg viewBox="0 0 64 40" width="46" height="28">
-                  <line x1="8" y1="24" x2="34" y2="12" stroke="#eab308" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="34" cy="12" r="2.8" fill="#dc2626" />
-                  <line x1="16" y1="30" x2="46" y2="26" stroke="#fde68a" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="46" cy="26" r="2.8" fill="#b91c1c" />
-                  <line x1="26" y1="14" x2="54" y2="20" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="54" cy="20" r="2.8" fill="#ef4444" />
-                </svg>
+            {/* Zona central: Gauchos laterales + Mesa POV de madera con cartas jugadas */}
+            <div className="pov-table-middle-band">
+              <div className="pov-side-seat pov-side-left">
+                {renderSeatStation((mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6), 'left')}
               </div>
 
-              {/* Cards played in this trick - Directo sobre la madera, sin caja oscura */}
-              <div className="table-center-felt-cards">
-                <div className="trick-felt-header">
-                  <span className={`trick-felt-badge ${isMyTurn && dealPhase === 'idle' ? 'is-my-turn' : ''}`}>
-                    {dealPhase === 'shuffling'
-                      ? '🃏 Mezclando el mazo...'
-                      : dealPhase === 'dealing'
-                      ? '🎴 Repartiendo naipes...'
-                      : isMyTurn
-                      ? `TU TURNO • ${currentTrick + 1}ª Mano`
-                      : `Mesa • ${currentTrick + 1}ª Mano`}
-                  </span>
-                </div>
+              <div className={`table-felt-multi pov-wooden-table match-${matchType}`}>
+                <div className="pov-wood-surface" aria-hidden="true" />
 
-                <div className={`fixed-trick-grid fixed-grid-${matchType}`}>
-                  {matchType === '2v2' ? (
-                    <div className="fixed-grid-row fixed-row-2v2">
-                      {renderFixedTrickSlot((mySeatIdx + 3) % 4)}
-                      {renderFixedTrickSlot((mySeatIdx + 2) % 4)}
-                      {renderFixedTrickSlot(mySeatIdx)}
-                      {renderFixedTrickSlot((mySeatIdx + 1) % 4)}
+                {/* Mazo dinámico: centro al repartir, luego a la izquierda del Mano */}
+                {(() => {
+                  const totalSeats = matchType === '2v2' ? 4 : 6;
+                  const relManoSeat = (manoSeat - mySeatIdx + totalSeats) % totalSeats;
+                  return (
+                    <div
+                      className={`table-felt-deck-carrier deck-dock-mano-${relManoSeat} ${dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck ? 'deck-center-stage' : ''}`}
+                    >
+                      <TableDeck
+                        onShuffleAndCut={handleShuffleAndCut}
+                        isShuffling={dealPhase === 'shuffling' || isShufflingDeck}
+                      />
                     </div>
-                  ) : (
-                    <>
-                      <div className="fixed-grid-row">
-                        {renderFixedTrickSlot((mySeatIdx + 4) % 6)}
-                        {renderFixedTrickSlot((mySeatIdx + 3) % 6)}
-                        {renderFixedTrickSlot((mySeatIdx + 2) % 6)}
-                      </div>
-                      <div className="fixed-grid-row">
-                        {renderFixedTrickSlot((mySeatIdx + 5) % 6)}
-                        {renderFixedTrickSlot(mySeatIdx)}
-                        {renderFixedTrickSlot((mySeatIdx + 1) % 6)}
-                      </div>
-                    </>
+                  );
+                })()}
+
+                {/* Animación de Naipes Volando al repartir */}
+                {dealPhase === 'dealing' && (
+                  <div className="dealing-flying-cards-overlay" aria-hidden="true">
+                    {flyingCards.map(fc => {
+                      const totalSeats = matchType === '2v2' ? 4 : 6;
+                      const relTarget = (fc.targetSeat - mySeatIdx + totalSeats) % totalSeats;
+                      return (
+                        <div
+                          key={fc.id}
+                          className={`flying-deal-card deal-to-seat-${relTarget} match-${matchType}`}
+                        >
+                          <CardBack small />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Mate y Fósforos criollos sobre la madera */}
+                <div className="table-prop-mate" aria-hidden="true">
+                  <svg viewBox="0 0 48 56" width="34" height="40">
+                    <line x1="30" y1="4" x2="21" y2="23" stroke="#d4d4d8" strokeWidth="3" strokeLinecap="round" />
+                    <circle cx="31" cy="4" r="2.2" fill="#e5e7eb" />
+                    <ellipse cx="22" cy="46" rx="12" ry="4" fill="rgba(0,0,0,0.42)" />
+                    <path d="M10 26 C10 42, 34 42, 34 26 L31 20 L13 20 Z" fill="#6f3f1d" stroke="#3a1e0a" strokeWidth="2" />
+                    <ellipse cx="22" cy="20" rx="10" ry="3.6" fill="#d4a373" stroke="#966b30" strokeWidth="1.5" />
+                    <ellipse cx="22" cy="20" rx="7.5" ry="2.4" fill="#3f6212" />
+                  </svg>
+                </div>
+                <div className="table-prop-fosforos" aria-hidden="true">
+                  <svg viewBox="0 0 64 40" width="46" height="28">
+                    <line x1="8" y1="24" x2="34" y2="12" stroke="#eab308" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle cx="34" cy="12" r="2.8" fill="#dc2626" />
+                    <line x1="16" y1="30" x2="46" y2="26" stroke="#fde68a" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle cx="46" cy="26" r="2.8" fill="#b91c1c" />
+                    <line x1="26" y1="14" x2="54" y2="20" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" />
+                    <circle cx="54" cy="20" r="2.8" fill="#ef4444" />
+                  </svg>
+                </div>
+
+                {/* Cartas jugadas directo sobre la madera limpia (sin cajas vacías) */}
+                <div className="table-center-felt-cards pov-center-cards">
+                  {currentTrickPlays.length > 0 && (
+                    <div className={`pov-played-cards-strip ${matchType === '3v3' && currentTrickPlays.length > 3 ? 'is-wide' : ''}`}>
+                      {currentTrickPlays.map((play, idx) => renderPlayedCardOnWood(play, idx))}
+                    </div>
                   )}
+
+                  <div className="trick-felt-header">
+                    <span className={`trick-felt-badge ${isMyTurn && dealPhase === 'idle' ? 'is-my-turn' : ''}`}>
+                      {dealPhase === 'shuffling'
+                        ? '🃏 Mezclando el mazo...'
+                        : dealPhase === 'dealing'
+                        ? '🎴 Repartiendo naipes...'
+                        : isMyTurn
+                        ? `TU TURNO • ${currentTrick + 1}ª Mano`
+                        : `Turno: ${getShortSeatName(defaultMultiSeats[currentTurnSeat]?.name || 'Mesa', currentTurnSeat === mySeatIdx)} • ${currentTrick + 1}ª Mano`}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {renderSeatStation((mySeatIdx + 1) % (matchType === '2v2' ? 4 : 6), 'right')}
-            </div>
+              <div className="pov-side-seat pov-side-right">
+                {renderSeatStation((mySeatIdx + 1) % (matchType === '2v2' ? 4 : 6), 'right')}
+              </div>
             </div>
 
             <div className="round-table-pedestal" aria-hidden="true">
