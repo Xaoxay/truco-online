@@ -7443,9 +7443,9 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper .pov-wood-surface {
   position: absolute !important;
-  top: -126px !important;
-  left: 0 !important;
-  right: 0 !important;
+  top: -116px !important;
+  left: -12px !important;
+  right: -12px !important;
   bottom: -4px !important;
   border-radius: 14px !important;
   pointer-events: none;
@@ -7454,7 +7454,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   background-position: center center !important;
   background-repeat: no-repeat !important;
   border: 3px solid #6b4624 !important;
-  transform: perspective(440px) rotateX(26deg) scaleY(1.15) !important;
+  transform: perspective(580px) rotateX(27deg) scaleY(1.13) !important;
   transform-origin: 50% 78% !important;
   box-shadow:
     0 14px 0 #331e0c,
@@ -7474,45 +7474,61 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   pointer-events: none;
 }
 
-/* Plano 3D sutil y nítido sobre la madera + mazos apilados ronda tras ronda */
+/* Plano 3D trapezoidal plano sobre la madera estilo Blytz (preserve-3d sin rasterizar) */
 .game-layout-wrapper .table-cards-3d-plane {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transform: perspective(1050px) rotateX(11deg);
-  transform-origin: 50% 56%;
+  transform: perspective(560px) rotateX(26deg);
+  transform-origin: 50% 54%;
+  transform-style: preserve-3d;
   position: relative;
   z-index: 16;
 }
 
 .game-layout-wrapper .pov-2v2 .table-cards-3d-plane {
-  margin-top: -92px;
+  margin-top: -86px;
 }
 
 .game-layout-wrapper .table-card-stack {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transform-style: preserve-3d;
 }
 
 .game-layout-wrapper .table-stack-card-wrap {
   position: relative;
   flex: 0 0 auto;
+  transform-style: preserve-3d;
   transition: transform 0.16s ease-out;
 }
 
 .game-layout-wrapper .table-stack-card-wrap:not(:first-child) {
-  margin-left: -30px;
+  margin-left: -34px;
 }
 
 .game-layout-wrapper .table-card-stack .truco-card-argentina.table-played-card {
-  border: 1.5px solid #e6dcc6 !important;
-  background: #fffefb !important;
+  overflow: visible !important;
+  border-radius: 5px !important;
+  border: 1px solid #d7d2c6 !important;
+  background: #fdfcf9 !important;
   box-shadow:
-    0 3px 6px rgba(0, 0, 0, 0.55),
-    0 8px 16px rgba(0, 0, 0, 0.62) !important;
+    0 3px 6px rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.42) !important;
+}
+
+.game-layout-wrapper .table-card-stack .truco-card-argentina.table-played-card.carta-brava {
+  border-color: #d97706 !important;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.48),
+    0 0 10px rgba(245, 158, 11, 0.42) !important;
+}
+
+.game-layout-wrapper .table-card-stack .card-fournier-img {
+  border-radius: 4px !important;
 }
 
 /* Grid espacial de 6 posiciones naturales para 3v3 en móvil */
@@ -7521,54 +7537,57 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, auto);
   column-gap: 8px;
-  row-gap: 24px;
+  row-gap: 20px;
   width: 100%;
-  max-width: 356px;
+  max-width: 354px;
   margin: 0 auto;
   justify-items: center;
   align-items: center;
+  transform-style: preserve-3d;
   position: relative;
   z-index: 16;
 }
 
 .mobile-3v3-card-cell {
   min-width: 54px;
-  min-height: 78px;
+  min-height: 76px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-style: preserve-3d;
 }
 
 .mobile-3v3-card-cell .table-stack-card-wrap:not(:first-child) {
   margin-left: -32px;
 }
 
-.mobile-3v3-card-cell.cell-pos-0 { transform: rotate(-2.5deg); }
+.mobile-3v3-card-cell.cell-pos-0 { transform: rotate(-2deg); }
 .mobile-3v3-card-cell.cell-pos-1 { transform: rotate(1.5deg); }
-.mobile-3v3-card-cell.cell-pos-2 { transform: rotate(2.5deg); }
-.mobile-3v3-card-cell.cell-pos-3 { transform: rotate(-2deg); }
+.mobile-3v3-card-cell.cell-pos-2 { transform: rotate(2deg); }
+.mobile-3v3-card-cell.cell-pos-3 { transform: rotate(-1.5deg); }
 .mobile-3v3-card-cell.cell-pos-4 { transform: none; }
-.mobile-3v3-card-cell.cell-pos-5 { transform: rotate(2deg); }
+.mobile-3v3-card-cell.cell-pos-5 { transform: rotate(1.5deg); }
 
 .game-layout-wrapper .pov-played-card-frame {
   width: auto !important;
   min-width: 54px !important;
-  height: 78px !important;
+  height: 76px !important;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-style: preserve-3d;
   overflow: visible !important;
 }
 
 .game-layout-wrapper .pov-played-card-frame .truco-card-argentina {
   width: 54px !important;
-  height: 78px !important;
+  height: 76px !important;
 }
 
 /* 2v2 Cruz + sobre madera con cartas apiladas por baza */
 .game-layout-wrapper .pov-cross-board {
   display: grid !important;
-  grid-template-columns: minmax(96px, 1fr) auto minmax(96px, 1fr) !important;
+  grid-template-columns: minmax(100px, 1fr) auto minmax(100px, 1fr) !important;
   grid-template-rows: auto auto auto !important;
   grid-template-areas:
     ". top ."
@@ -7577,10 +7596,11 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   align-items: center !important;
   justify-items: center !important;
   column-gap: 4px !important;
-  row-gap: 6px !important;
+  row-gap: 4px !important;
   width: 100% !important;
-  max-width: 366px !important;
+  max-width: 356px !important;
   margin: 0 auto !important;
+  transform-style: preserve-3d;
   position: relative;
   z-index: 16;
 }
@@ -7588,49 +7608,54 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .game-layout-wrapper .cross-arm-top {
   grid-area: top !important;
   justify-self: center !important;
+  transform-style: preserve-3d;
   margin: 0 !important;
 }
 
 .game-layout-wrapper .cross-arm-left {
   grid-area: left !important;
   justify-self: start !important;
+  transform-style: preserve-3d;
   margin: 0 !important;
 }
 
 .game-layout-wrapper .cross-arm-right {
   grid-area: right !important;
   justify-self: end !important;
+  transform-style: preserve-3d;
   margin: 0 !important;
 }
 
 .game-layout-wrapper .cross-arm-bottom {
   grid-area: bottom !important;
   justify-self: center !important;
+  transform-style: preserve-3d;
   margin: 0 !important;
 }
 
 .game-layout-wrapper .pov-cross-card-frame {
   width: auto !important;
-  min-width: 56px !important;
-  height: 80px !important;
+  min-width: 60px !important;
+  height: 82px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+  transform-style: preserve-3d;
   overflow: visible !important;
 }
 
 .game-layout-wrapper .pov-cross-card-frame .truco-card-argentina {
-  width: 56px !important;
-  height: 80px !important;
+  width: 60px !important;
+  height: 82px !important;
 }
 
 .game-layout-wrapper .pov-cross-board .table-stack-card-wrap:not(:first-child) {
-  margin-left: -30px;
+  margin-left: -35px;
 }
 
 .game-layout-wrapper .cross-ghost-card.mobile-invisible-ghost {
-  width: 56px !important;
-  height: 80px !important;
+  width: 60px !important;
+  height: 82px !important;
   opacity: 0 !important;
   border: none !important;
   background: transparent !important;
@@ -7644,8 +7669,9 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
+  gap: 20px;
   min-height: 204px;
+  transform-style: preserve-3d;
   width: 100%;
 }
 
@@ -7654,15 +7680,16 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-style: preserve-3d;
 }
 
 .game-layout-wrapper .onevone-stack-row .truco-card-argentina {
-  width: 66px !important;
+  width: 68px !important;
   height: 94px !important;
 }
 
 .game-layout-wrapper .onevone-stack-row .table-stack-card-wrap:not(:first-child) {
-  margin-left: -30px;
+  margin-left: -32px;
 }
 
 .game-layout-wrapper .mode-1v1 .table-center-layout {
@@ -8256,11 +8283,11 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-wood-surface {
-  top: -28px !important;
-  left: 0 !important;
-  right: 0 !important;
+  top: -32px !important;
+  left: -12px !important;
+  right: -12px !important;
   bottom: 0 !important;
-  transform: perspective(480px) rotateX(27deg) scaleY(1.1) !important;
+  transform: perspective(580px) rotateX(26deg) scaleY(1.1) !important;
   transform-origin: 50% 76% !important;
   box-shadow:
     0 14px 0 #331e0c,
@@ -8271,12 +8298,13 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .table-cards-3d-plane {
-  transform: perspective(1200px) rotateX(10deg);
-  transform-origin: 50% 56%;
+  transform: perspective(600px) rotateX(25deg);
+  transform-origin: 50% 54%;
+  transform-style: preserve-3d;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-2v2 .table-cards-3d-plane {
-  margin-top: -46px;
+  margin-top: -50px;
 }
 
 .game-layout-wrapper.desktop-board-layout .table-felt-multi.pov-wooden-table.match-3v3 {
@@ -8302,7 +8330,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-2v2 .pov-side-right {
-  top: 210px !important;
+  top: 226px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-portrait-medallion {
@@ -8391,53 +8419,53 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-board {
-  max-width: 472px !important;
-  row-gap: 6px !important;
+  max-width: 476px !important;
+  row-gap: 4px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-board .table-stack-card-wrap:not(:first-child) {
-  margin-left: -32px;
+  margin-left: -36px;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-played-card-frame {
   width: auto !important;
-  min-width: 56px !important;
-  height: 80px !important;
+  min-width: 58px !important;
+  height: 82px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-played-card-frame .truco-card-argentina {
-  width: 56px !important;
-  height: 80px !important;
+  width: 58px !important;
+  height: 82px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-card-frame {
   width: auto !important;
-  min-width: 60px !important;
+  min-width: 64px !important;
   height: 86px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-card-frame .truco-card-argentina,
 .game-layout-wrapper.desktop-board-layout .cross-ghost-card.mobile-invisible-ghost {
-  width: 60px !important;
+  width: 64px !important;
   height: 86px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stacked-board {
-  gap: 24px;
+  gap: 22px;
   min-height: 218px;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row {
-  min-height: 100px;
+  min-height: 98px;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row .truco-card-argentina {
-  width: 70px !important;
-  height: 100px !important;
+  width: 72px !important;
+  height: 98px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row .table-stack-card-wrap:not(:first-child) {
-  margin-left: -32px;
+  margin-left: -34px;
 }
 
 .game-layout-wrapper.desktop-board-layout .btn-cycle-hand-order {
