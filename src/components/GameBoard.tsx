@@ -2668,94 +2668,6 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     );
   };
 
-  const renderMobilePerspectiveTableBg = () => (
-    <svg
-      className="mobile-receding-table-svg"
-      viewBox="0 0 390 560"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="tblPlank1" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6c532c" />
-          <stop offset="55%" stopColor="#5d4623" />
-          <stop offset="100%" stopColor="#4b381b" />
-        </linearGradient>
-        <linearGradient id="tblPlank2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#775c33" />
-          <stop offset="50%" stopColor="#654d28" />
-          <stop offset="100%" stopColor="#513c1d" />
-        </linearGradient>
-        <linearGradient id="tblPlank3" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7c6238" />
-          <stop offset="52%" stopColor="#6b522c" />
-          <stop offset="100%" stopColor="#564121" />
-        </linearGradient>
-        <linearGradient id="tblEdgeTop" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#8d7247" />
-          <stop offset="100%" stopColor="#5c4625" />
-        </linearGradient>
-        <linearGradient id="tblApronFront" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#463319" />
-          <stop offset="100%" stopColor="#23170a" />
-        </linearGradient>
-        <radialGradient id="tblVignette" cx="50%" cy="46%" r="65%">
-          <stop offset="0%" stopColor="#ffe2ae" stopOpacity="0.08" />
-          <stop offset="72%" stopColor="#000000" stopOpacity="0" />
-          <stop offset="100%" stopColor="#0c0703" stopOpacity="0.34" />
-        </radialGradient>
-        <clipPath id="tblTopClip">
-          <path d="M 38,6 Q 38,0 48,0 L 342,0 Q 352,0 352,6 L 408,520 L -18,520 Z" />
-        </clipPath>
-      </defs>
-
-      {/* Sombra proyectada sobre el suelo / pasto detrás de las cartas */}
-      <polygon points="-24,520 414,520 420,554 -30,554" fill="rgba(0,0,0,0.45)" />
-
-      {/* Superficie trapezoidal con 5 tablones en perspectiva real */}
-      <g clipPath="url(#tblTopClip)">
-        <polygon points="36,0 100,0 64,520 -20,520" fill="url(#tblPlank1)" />
-        <polygon points="100,0 164,0 152,520 64,520" fill="url(#tblPlank2)" />
-        <polygon points="164,0 226,0 238,520 152,520" fill="url(#tblPlank3)" />
-        <polygon points="226,0 290,0 326,520 238,520" fill="url(#tblPlank2)" />
-        <polygon points="290,0 354,0 410,520 326,520" fill="url(#tblPlank1)" />
-
-        {/* Uniones oscuras entre tablones convergiendo hacia el horizonte */}
-        <line x1="100" y1="0" x2="64" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
-        <line x1="101.6" y1="0" x2="65.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
-        <line x1="164" y1="0" x2="152" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
-        <line x1="165.6" y1="0" x2="153.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
-        <line x1="226" y1="0" x2="238" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
-        <line x1="227.6" y1="0" x2="239.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
-        <line x1="290" y1="0" x2="326" y2="520" stroke="#241608" strokeWidth="2.4" strokeOpacity="0.72" />
-        <line x1="291.6" y1="0" x2="327.8" y2="520" stroke="#967746" strokeWidth="1" strokeOpacity="0.35" />
-
-        {/* Vetas suaves orgánicas y nudos en la madera */}
-        <path d="M 190,45 Q 196,170 192,310 T 195,500" fill="none" stroke="#3c2912" strokeWidth="1.4" strokeOpacity="0.24" />
-        <path d="M 122,70 Q 112,210 105,360 T 94,510" fill="none" stroke="#3c2912" strokeWidth="1.2" strokeOpacity="0.22" />
-        <path d="M 264,85 Q 278,225 289,375 T 302,510" fill="none" stroke="#3c2912" strokeWidth="1.2" strokeOpacity="0.22" />
-        <ellipse cx="136" cy="212" rx="4.5" ry="12" fill="#3b2711" fillOpacity="0.24" />
-        <ellipse cx="268" cy="340" rx="5" ry="14" fill="#3b2711" fillOpacity="0.2" />
-
-        {/* Borde superior redondeado de la mesa con clavos/tacos criollos */}
-        <rect x="34" y="0" width="322" height="10" fill="url(#tblEdgeTop)" opacity="0.72" />
-        <circle cx="96" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
-        <circle cx="164" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
-        <circle cx="226" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
-        <circle cx="294" cy="7" r="2.1" fill="#ab9472" fillOpacity="0.65" />
-
-        {/* Iluminación suave y viñeta */}
-        <rect x="-25" y="0" width="440" height="525" fill="url(#tblVignette)" />
-      </g>
-
-      {/* Cantos biselados laterales + faldón delantero grueso */}
-      <path d="M 38,4 L -18,520" stroke="#422f17" strokeWidth="4" fill="none" />
-      <path d="M 352,4 L 408,520" stroke="#422f17" strokeWidth="4" fill="none" />
-      <polygon points="-18,520 408,520 408,538 -18,538" fill="url(#tblApronFront)" />
-      <line x1="-18" y1="520" x2="408" y2="520" stroke="#967746" strokeWidth="1.4" strokeOpacity="0.5" />
-    </svg>
-  );
-
   const renderPlayedCardOnWood = (play: {
     seatIndex: number;
     team: 0 | 1;
@@ -3065,9 +2977,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               </div>
 
               <div className={`table-felt-multi pov-wooden-table match-${matchType}`}>
-                <div className="pov-wood-surface" aria-hidden="true">
-                  {renderMobilePerspectiveTableBg()}
-                </div>
+                <div
+                  className="pov-wood-surface"
+                  style={{ backgroundImage: `url(${getPublicUrl('table-oak.jpg')})` }}
+                  aria-hidden="true"
+                />
 
                 {/* Mazo dinámico: centro al repartir, luego discreto al lado del Mano */}
                 {(() => {
@@ -3186,9 +3100,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
             </div>
 
             <div className={`felt-center mobile-1v1-pov ${dealPhase !== 'idle' || isShufflingDeck ? 'is-shuffling-stage' : ''}`}>
-              <div className="pov-wood-surface" aria-hidden="true">
-                {renderMobilePerspectiveTableBg()}
-              </div>
+              <div
+                className="pov-wood-surface"
+                style={{ backgroundImage: `url(${getPublicUrl('table-oak.jpg')})` }}
+                aria-hidden="true"
+              />
 
               {(dealPhase === 'shuffling' || dealPhase === 'dealing' || isShufflingDeck) && (
                 <div className="shuffle-stage-pill" aria-live="polite">
