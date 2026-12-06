@@ -43,6 +43,40 @@ export function MatchstickGroup({ count }: { count: number }) {
   );
 }
 
+/** 3 cuadritos compactos de fósforos para la barra superior móvil (`Nos:` / `Ellos:`) */
+export function MiniHeaderFosforos({ score, goal }: { score: number; goal: 15 | 30 }) {
+  const lines: [number, number, number, number][] = [
+    [10, 9, 44, 9],
+    [47, 10, 47, 44],
+    [44, 47, 10, 47],
+    [7, 44, 7, 10],
+    [7, 48, 48, 7],
+  ];
+
+  // Si superó las 15 malas en partida a 30, muestra las buenas (0..15) y una marca cálida
+  const inBuenas = goal === 30 && score > 15;
+  const displayScore = goal === 30 && score > 15 ? score - 15 : Math.min(score, 15);
+
+  return (
+    <div className={`mini-header-fosforos ${inBuenas ? 'in-buenas' : ''}`} aria-label={`${score} tantos`}>
+      {[0, 1, 2].map(boxIdx => {
+        const boxLit = Math.max(0, Math.min(5, displayScore - boxIdx * 5));
+        return (
+          <svg key={boxIdx} viewBox="0 0 56 56" className="mini-stick-svg" aria-hidden="true">
+            {lines.map(([x1, y1, x2, y2], i) => (
+              <g key={i} className={i < boxLit ? 'lit' : 'unlit'}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} />
+                <circle cx={x2} cy={y2} r="2.6" />
+              </g>
+            ))}
+          </svg>
+        );
+      })}
+      <span className="mini-score-num">{score}</span>
+    </div>
+  );
+}
+
 export function PhaseDisplay({
   label,
   score,
