@@ -3016,26 +3016,22 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         {/* Unified Perspective Wooden Table Stage (2v2 / 3v3 vs 1v1 en PC y Móvil) */}
         {isMulti ? (
           <div className={`multi-table-stage pov-stage pov-${matchType}`}>
-            {/* Asientos superiores: en 2v2 esquina izq (+3) y esquina der (+2); en 3v3 centro (+3) */}
+            {/* Asiento superior central: Compañero en 2v2 (+2) y frente en 3v3 (+3) */}
             <div className="pov-top-seats">
-              {matchType === '2v2' ? (
-                <>
-                  {renderSeatStation((mySeatIdx + 3) % 4, 'top-left')}
-                  {renderSeatStation((mySeatIdx + 2) % 4, 'top-right')}
-                </>
-              ) : (
-                renderSeatStation((mySeatIdx + 3) % 6, 'top')
-              )}
+              {matchType === '2v2'
+                ? renderSeatStation((mySeatIdx + 2) % 4, 'top')
+                : renderSeatStation((mySeatIdx + 3) % 6, 'top')}
             </div>
 
             {/* Zona central: Gauchos laterales + Mesa de roble en ángulo 3D con pilas de cartas por mano */}
             <div className="pov-table-middle-band">
-              {matchType === '3v3' && (
-                <div className="pov-side-seat pov-side-left">
-                  {renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
-                  {renderSeatStation((mySeatIdx + 5) % 6, 'left')}
-                </div>
-              )}
+              <div className="pov-side-seat pov-side-left">
+                {matchType === '3v3' && renderSeatStation((mySeatIdx + 4) % 6, 'top-left')}
+                {renderSeatStation(
+                  (mySeatIdx + (matchType === '2v2' ? 3 : 5)) % (matchType === '2v2' ? 4 : 6),
+                  'left'
+                )}
+              </div>
 
               <div className={`table-felt-multi pov-wooden-table match-${matchType}`}>
                 <div
