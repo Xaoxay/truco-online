@@ -708,6 +708,8 @@ function MainApp() {
           onOpenCodeModal={() => setJoinModalOpen(true)}
           onCreateRoom={handleCreateOnlineRoom}
           hostedRoomCodes={hostedRoomCodes}
+          hostedRooms={hostedRooms}
+          onCloseHostedRoom={handleCloseHostedRoom}
         />
       )}
 

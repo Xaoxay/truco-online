@@ -1,8 +1,8 @@
 // ─── Public Online Rooms Directory Modal ─────────────────────────────
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { soundButton } from '../engine/audio';
-import { subscribePublicRooms } from '../engine/network';
-import type { PublicRoomListing } from '../engine/types';
+import { buildListingFromHostedRoom, subscribePublicRooms } from '../engine/network';
+import type { HostedRoomSummary, PublicRoomListing } from '../engine/types';
 
 interface RoomsModalProps {
   open: boolean;
@@ -11,6 +11,8 @@ interface RoomsModalProps {
   onOpenCodeModal: () => void;
   onCreateRoom: (playerName: string) => void;
   hostedRoomCodes?: string[];
+  hostedRooms?: HostedRoomSummary[];
+  onCloseHostedRoom?: (roomCode: string) => void;
 }
 
 export default function RoomsModal({
@@ -20,6 +22,8 @@ export default function RoomsModal({
   onOpenCodeModal,
   onCreateRoom,
   hostedRoomCodes = [],
+  hostedRooms = [],
+  onCloseHostedRoom,
 }: RoomsModalProps) {
   const [rooms, setRooms] = useState<PublicRoomListing[]>([]);
   const [dirStatus, setDirStatus] = useState<'connecting' | 'ready' | 'error'>('connecting');
@@ -43,6 +47,23 @@ export default function RoomsModal({
       unsubscribe();
     };
   }, [open, refreshNonce]);
+
+  const mergedRooms = useMemo(() => {
+    const byCode = new Map<string, PublicRoomListing>();
+    for (const r of rooms) {
+      byCode.set(r.roomCode.toUpperCase().trim(), r);
+    }
+    for (const hr of hostedRooms) {
+      const code = hr.roomCode.toUpperCase().trim();
+      if (!byCode.has(code)) {
+        byCode.set(code, buildListingFromHostedRoom(hr));
+      }
+    }
+    return Array.from(byCode.values()).sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'waiting' ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+  }, [rooms, hostedRooms]);
 
   if (!open) return null;
 
@@ -99,18 +120,18 @@ export default function RoomsModal({
         <div className="rooms-status-line">
           <span className={`rooms-status-dot ${dirStatus}`} />
           <span>
-            {dirStatus === 'connecting'
+            {dirStatus === 'connecting' && mergedRooms.length === 0
               ? 'Buscando mesas abiertas...'
-              : dirStatus === 'error'
+              : dirStatus === 'error' && mergedRooms.length === 0
               ? 'No se pudo conectar al listado. Reintentá o usá código.'
-              : rooms.length > 0
-              ? `${rooms.length} ${rooms.length === 1 ? 'sala disponible' : 'salas disponibles'}`
+              : mergedRooms.length > 0
+              ? `${mergedRooms.length} ${mergedRooms.length === 1 ? 'sala disponible' : 'salas disponibles'}`
               : 'No hay salas públicas abiertas ahora'}
           </span>
         </div>
 
         <div className="rooms-list-scroll">
-          {rooms.length === 0 ? (
+          {mergedRooms.length === 0 ? (
             <div className="rooms-empty-state">
               <div className="rooms-empty-icon">🧉</div>
               <p>Todavía no hay mesas creadas en línea.</p>
@@ -127,10 +148,13 @@ export default function RoomsModal({
               </button>
             </div>
           ) : (
-            rooms.map(room => {
-              const isOwn = hostedRoomCodes.includes(room.roomCode);
+            mergedRooms.map(room => {
+              const isOwn =
+                hostedRoomCodes.includes(room.roomCode) ||
+                hostedRooms.some(hr => hr.roomCode.toUpperCase().trim() === room.roomCode);
               const isFull = room.playerCount >= room.maxPlayers;
               const isPlaying = room.status === 'playing';
+              const isEmpty = !isPlaying && room.playerCount <= 1;
               const disabled = isFull || isPlaying;
 
               return (
@@ -140,7 +164,7 @@ export default function RoomsModal({
                       <span className="public-room-code">{room.roomCode}</span>
                       <span className="public-room-mode">{room.matchType.toUpperCase()}</span>
                       <span className={`public-room-state ${isPlaying ? 'playing' : 'waiting'}`}>
-                        {isPlaying ? 'En juego' : isFull ? 'Completa' : 'Esperando'}
+                        {isPlaying ? 'En juego' : isFull ? 'Completa' : isEmpty ? 'Vacía • Esperando' : 'Esperando'}
                       </span>
                     </div>
                     <div className="public-room-sub">
@@ -150,14 +174,29 @@ export default function RoomsModal({
                       {room.withFlor && <span>• Con Flor</span>}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn-public-room-join"
-                    disabled={!isOwn && disabled}
-                    onClick={() => handleJoin(room.roomCode)}
-                  >
-                    {isOwn ? 'Tu sala ➔' : isPlaying ? 'En curso' : isFull ? 'Llena' : 'Unirse ➔'}
-                  </button>
+                  <div className="public-room-actions">
+                    <button
+                      type="button"
+                      className="btn-public-room-join"
+                      disabled={!isOwn && disabled}
+                      onClick={() => handleJoin(room.roomCode)}
+                    >
+                      {isOwn ? 'Tu sala ➔' : isPlaying ? 'En curso' : isFull ? 'Llena' : 'Unirse ➔'}
+                    </button>
+                    {isOwn && onCloseHostedRoom && (
+                      <button
+                        type="button"
+                        className="btn-public-room-close"
+                        onClick={() => {
+                          soundButton();
+                          onCloseHostedRoom(room.roomCode);
+                        }}
+                        title="Cerrar sala"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })

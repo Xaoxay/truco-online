@@ -1,6 +1,6 @@
 // ─── Truco Criollo Online Network Engine (Multi-Peer Ultra-Resilient WebSocket / MQTT) ──
 import mqtt, { type MqttClient } from 'mqtt';
-import type { Card, MatchType, CallType, RoomSeat, PublicRoomListing } from './types';
+import type { Card, MatchType, CallType, RoomSeat, PublicRoomListing, HostedRoomSummary } from './types';
 
 export const DEFAULT_AVATARS = ['🤠', '😎', '🧉', '😼', '🐎', '🎭'];
 
@@ -53,7 +53,26 @@ const BROKERS = [
 
 const ROOM_PREFIX = 'truco-ar/v4/rooms/';
 const LOBBY_PREFIX = 'truco-ar/v4/lobby/';
-const ROOM_LISTING_TTL_MS = 95_000;
+export const ROOM_LISTING_TTL_MS = 30 * 60 * 1000;
+
+export function buildListingFromHostedRoom(room: HostedRoomSummary): PublicRoomListing {
+  const maxPlayers = room.matchType === '1v1' ? 2 : room.matchType === '2v2' ? 4 : 6;
+  const occupiedCount = Array.isArray(room.seats)
+    ? room.seats.filter(s => Boolean(s?.peerId && !s.isBot)).length
+    : 0;
+  return {
+    roomCode: room.roomCode.toUpperCase().trim(),
+    hostName: room.hostName?.trim() || 'Anfitrión',
+    hostPeerId: room.hostPeerId || '',
+    matchType: room.matchType || '1v1',
+    goal: room.goal === 30 ? 30 : 15,
+    withFlor: Boolean(room.withFlor),
+    playerCount: Math.max(1, occupiedCount),
+    maxPlayers,
+    status: 'waiting',
+    updatedAt: Math.max(room.createdAt || Date.now(), Date.now() - 1000),
+  };
+}
 
 export class TrucoNetwork {
   private client: MqttClient | null = null;
@@ -121,6 +140,8 @@ export class TrucoNetwork {
             } catch (e) {
               console.warn('[TrucoNetwork] Error reconectando:', e);
             }
+          } else if (this.isHost && !this.destroyed && this.client?.connected) {
+            this.publishLobbyListing();
           }
         }
       };
@@ -415,22 +436,15 @@ export class TrucoNetwork {
     console.log(`[TrucoNetwork] Conectando a ${brokerUrl} con clientId ${clientId}`);
 
     try {
+      // No adjuntamos Last Will que borre lobbyTopic al desconectarse/cerrar socket:
+      // las salas creadas y vacías deben seguir visibles en "Salas" hasta que
+      // el anfitrión las cierre explícitamente con closeRoom() o venza el TTL.
       this.client = mqtt.connect(brokerUrl, {
         clientId,
         keepalive: 15,
         clean: true,
         reconnectPeriod: 2000,
         connectTimeout: 8000,
-        ...(this.isHost && this.lobbyTopic
-          ? {
-              will: {
-                topic: this.lobbyTopic,
-                payload: '',
-                qos: 1 as const,
-                retain: true,
-              },
-            }
-          : {}),
       });
 
       this.startKeepalive();

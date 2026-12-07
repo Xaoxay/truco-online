@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TrucoNetwork, normalizePublicRoomListing } from '../src/engine/network.ts';
+import { TrucoNetwork, normalizePublicRoomListing, buildListingFromHostedRoom, ROOM_LISTING_TTL_MS } from '../src/engine/network.ts';
 import { dealMultiHands } from '../src/engine/deck.ts';
 import { evaluateTeamTrick, checkTeamRoundWinner } from '../src/engine/rules.ts';
 import { chooseMultiBotCard } from '../src/engine/ai.ts';
@@ -225,15 +225,45 @@ test('PublicRoomListing builds, updates match status, and rejects expired entrie
   net.setMatchInProgress(true);
   assert.equal(net.buildPublicListing().status, 'playing');
 
-  // Valid recent listing normalizes cleanly; expired (>95s) returns null
+  // Empty waiting room created 10 minutes ago stays visible until TTL expires (30 min) or closed
   assert.ok(normalizePublicRoomListing(net.buildPublicListing()));
+  const idleEmptyRoom = normalizePublicRoomListing({
+    roomCode: 'TRUVAC1',
+    hostName: 'Matias',
+    matchType: '2v2',
+    playerCount: 1,
+    maxPlayers: 4,
+    status: 'waiting',
+    updatedAt: Date.now() - 10 * 60 * 1000,
+  });
+  assert.ok(idleEmptyRoom);
+  assert.equal(idleEmptyRoom?.playerCount, 1);
+  assert.equal(idleEmptyRoom?.status, 'waiting');
+
+  // Expired beyond ROOM_LISTING_TTL_MS returns null
   assert.equal(
     normalizePublicRoomListing({
       roomCode: 'TRUOLD1',
-      updatedAt: Date.now() - 120_000,
+      updatedAt: Date.now() - (ROOM_LISTING_TTL_MS + 10_000),
     }),
     null
   );
+
+  // buildListingFromHostedRoom converts open empty local room to waiting PublicRoomListing
+  const mergedLocal = buildListingFromHostedRoom({
+    roomCode: 'tru99x',
+    hostName: 'Braian',
+    hostPeerId: 'host_local',
+    matchType: '3v3',
+    goal: 15,
+    withFlor: false,
+    seats: [],
+    createdAt: Date.now() - 120_000,
+  });
+  assert.equal(mergedLocal.roomCode, 'TRU99X');
+  assert.equal(mergedLocal.playerCount, 1);
+  assert.equal(mergedLocal.maxPlayers, 6);
+  assert.equal(mergedLocal.status, 'waiting');
 
   net.destroy();
 });
