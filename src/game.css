@@ -7443,9 +7443,9 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper .pov-wood-surface {
   position: absolute !important;
-  top: -116px !important;
-  left: -12px !important;
-  right: -12px !important;
+  top: -142px !important;
+  left: -26px !important;
+  right: -26px !important;
   bottom: -4px !important;
   border-radius: 14px !important;
   pointer-events: none;
@@ -7454,7 +7454,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   background-position: center center !important;
   background-repeat: no-repeat !important;
   border: 3px solid #6b4624 !important;
-  transform: perspective(580px) rotateX(27deg) scaleY(1.13) !important;
+  transform: perspective(510px) rotateX(33deg) scaleY(1.22) !important;
   transform-origin: 50% 78% !important;
   box-shadow:
     0 14px 0 #331e0c,
@@ -7481,7 +7481,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transform: perspective(560px) rotateX(26deg);
+  transform: perspective(490px) rotateX(32deg);
   transform-origin: 50% 54%;
   transform-style: preserve-3d;
   position: relative;
@@ -7571,7 +7571,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .game-layout-wrapper .pov-played-card-frame {
   width: auto !important;
   min-width: 54px !important;
-  height: 76px !important;
+  height: 80px !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7581,7 +7581,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper .pov-played-card-frame .truco-card-argentina {
   width: 54px !important;
-  height: 76px !important;
+  height: 80px !important;
 }
 
 /* 2v2 Cruz + sobre madera con cartas apiladas por baza */
@@ -7636,7 +7636,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .game-layout-wrapper .pov-cross-card-frame {
   width: auto !important;
   min-width: 60px !important;
-  height: 82px !important;
+  height: 86px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -7646,7 +7646,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper .pov-cross-card-frame .truco-card-argentina {
   width: 60px !important;
-  height: 82px !important;
+  height: 86px !important;
 }
 
 .game-layout-wrapper .pov-cross-board .table-stack-card-wrap:not(:first-child) {
@@ -7655,7 +7655,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper .cross-ghost-card.mobile-invisible-ghost {
   width: 60px !important;
-  height: 82px !important;
+  height: 86px !important;
   opacity: 0 !important;
   border: none !important;
   background: transparent !important;
@@ -7676,7 +7676,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper .onevone-stack-row {
-  min-height: 94px;
+  min-height: 98px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7685,7 +7685,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .game-layout-wrapper .onevone-stack-row .truco-card-argentina {
   width: 68px !important;
-  height: 94px !important;
+  height: 98px !important;
 }
 
 .game-layout-wrapper .onevone-stack-row .table-stack-card-wrap:not(:first-child) {
@@ -8283,11 +8283,11 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-wood-surface {
-  top: -32px !important;
-  left: -12px !important;
-  right: -12px !important;
+  top: -48px !important;
+  left: -18px !important;
+  right: -18px !important;
   bottom: 0 !important;
-  transform: perspective(580px) rotateX(26deg) scaleY(1.1) !important;
+  transform: perspective(510px) rotateX(32deg) scaleY(1.18) !important;
   transform-origin: 50% 76% !important;
   box-shadow:
     0 14px 0 #331e0c,
@@ -8298,7 +8298,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .table-cards-3d-plane {
-  transform: perspective(600px) rotateX(25deg);
+  transform: perspective(520px) rotateX(31deg);
   transform-origin: 50% 54%;
   transform-style: preserve-3d;
 }
@@ -8430,38 +8430,38 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 .game-layout-wrapper.desktop-board-layout .pov-played-card-frame {
   width: auto !important;
   min-width: 58px !important;
-  height: 82px !important;
+  height: 86px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-played-card-frame .truco-card-argentina {
   width: 58px !important;
-  height: 82px !important;
+  height: 86px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-card-frame {
   width: auto !important;
   min-width: 64px !important;
-  height: 86px !important;
+  height: 90px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-card-frame .truco-card-argentina,
 .game-layout-wrapper.desktop-board-layout .cross-ghost-card.mobile-invisible-ghost {
   width: 64px !important;
-  height: 86px !important;
+  height: 90px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stacked-board {
   gap: 22px;
-  min-height: 218px;
+  min-height: 222px;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row {
-  min-height: 98px;
+  min-height: 102px;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row .truco-card-argentina {
   width: 72px !important;
-  height: 98px !important;
+  height: 102px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row .table-stack-card-wrap:not(:first-child) {
@@ -8799,6 +8799,407 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   flex-direction: column;
   gap: 8px;
   margin-top: 14px;
+}
+
+/* ========================================================
+   FILETEADO PORTEÑO — DISEÑO PRINCIPAL ARGENTINO
+   ======================================================== */
+.home-screen.home-screen-fileteado {
+  background-color: #070709;
+  background-image:
+    radial-gradient(circle at 50% 16%, rgba(117, 170, 219, 0.1) 0%, transparent 40%),
+    radial-gradient(circle at 50% 52%, #19191d 0%, #0d0d10 64%, #050507 100%);
+  position: relative;
+  padding: max(8px, env(safe-area-inset-top, 8px)) 10px max(8px, env(safe-area-inset-bottom, 10px));
+}
+
+.home-screen.home-screen-fileteado::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.42;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.28'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23l)'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+}
+
+.home-fileteado-stage {
+  position: relative;
+  width: 100%;
+  flex: 1 0 auto;
+  margin: 0 auto;
+  padding: 16px 14px 12px;
+  border-radius: 20px;
+  background-color: #0b0b0d;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='110' height='110' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.05) 0%, rgba(16, 16, 20, 0.96) 56%, rgba(8, 8, 10, 0.99) 100%);
+  border: 2px solid rgba(244, 196, 48, 0.68);
+  box-shadow:
+    inset 0 0 0 4px rgba(10, 10, 12, 0.95),
+    inset 0 0 0 5.5px rgba(117, 170, 219, 0.36),
+    inset 0 0 0 11px rgba(255, 255, 255, 0.025),
+    inset 0 1px 24px rgba(255, 255, 255, 0.04),
+    0 20px 52px rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.desktop-view .home-screen.home-screen-fileteado {
+  padding: 16px 24px;
+  justify-content: center;
+  align-items: center;
+}
+
+.desktop-view .home-fileteado-stage {
+  flex: 0 1 auto;
+  max-width: 660px;
+  padding: 22px 42px 18px;
+  border-radius: 26px;
+}
+
+.fileteado-corner {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.92;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+}
+
+.fileteado-corner-tl { top: 4px; left: 4px; }
+.fileteado-corner-tr { top: 4px; right: 4px; }
+.fileteado-corner-bl { bottom: 4px; left: 4px; }
+.fileteado-corner-br { bottom: 4px; right: 4px; }
+
+.desktop-view .fileteado-corner {
+  width: 92px;
+  height: 92px;
+}
+
+.desktop-view .fileteado-corner-tl { top: 7px; left: 7px; }
+.desktop-view .fileteado-corner-tr { top: 7px; right: 7px; }
+.desktop-view .fileteado-corner-bl { bottom: 7px; left: 7px; }
+.desktop-view .fileteado-corner-br { bottom: 7px; right: 7px; }
+
+.home-screen-fileteado .home-hero {
+  position: relative;
+  z-index: 3;
+  margin-top: 2px;
+}
+
+.home-ribbon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.fileteado-flag-ribbon {
+  width: 248px;
+  height: 32px;
+  display: block;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.75));
+}
+
+.desktop-view .fileteado-flag-ribbon {
+  width: 300px;
+  height: 38px;
+}
+
+.home-screen-fileteado .home-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 2px 11px;
+  border-radius: 100px;
+  background: rgba(16, 7, 3, 0.88);
+  border: 1px solid rgba(255, 243, 176, 0.75);
+  color: #fff3b0;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1.25px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
+
+.desktop-view .home-screen-fileteado .home-badge {
+  font-size: 11px;
+  padding: 3px 14px;
+}
+
+.home-title-ornate-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.fileteado-title-wing {
+  width: 48px;
+  height: 26px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
+}
+
+.desktop-view .fileteado-title-wing {
+  width: 74px;
+  height: 36px;
+}
+
+.home-screen-fileteado .home-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #fff6dc;
+  text-shadow:
+    0 2px 0 #7c4a08,
+    0 4px 0 #3b1d04,
+    0 8px 22px rgba(0, 0, 0, 0.9),
+    0 0 22px rgba(244, 196, 48, 0.35);
+}
+
+.desktop-view .home-screen-fileteado .home-title {
+  font-size: 46px;
+  letter-spacing: 4px;
+}
+
+.home-screen-fileteado .home-subtitle {
+  font-size: 11px;
+  color: #75aadb;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  font-style: italic;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  margin-top: 2px;
+}
+
+.desktop-view .home-screen-fileteado .home-subtitle {
+  font-size: 12.5px;
+}
+
+.home-screen-fileteado .home-cards-fan {
+  position: relative;
+  height: 82px;
+  margin: 8px 0 10px;
+}
+
+.desktop-view .home-screen-fileteado .home-cards-fan {
+  height: 126px;
+  margin: 12px 0 14px;
+}
+
+.fileteado-fan-aura {
+  position: absolute;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 196, 48, 0.24) 0%, rgba(117, 170, 219, 0.14) 54%, transparent 72%);
+  border: 1.5px dashed rgba(244, 196, 48, 0.38);
+  box-shadow: 0 0 26px rgba(117, 170, 219, 0.18);
+  pointer-events: none;
+}
+
+.desktop-view .fileteado-fan-aura {
+  width: 162px;
+  height: 162px;
+}
+
+.fileteado-divider {
+  width: 100%;
+  max-width: 300px;
+  height: 20px;
+  margin: 6px auto 8px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
+}
+
+.desktop-view .fileteado-divider {
+  max-width: 410px;
+  height: 22px;
+  margin: 8px auto 12px;
+}
+
+.fileteado-divider.compact {
+  max-width: 220px;
+  height: 15px;
+  margin: 0 auto 2px;
+  opacity: 0.9;
+}
+
+.home-screen-fileteado .home-name-input-box {
+  position: relative;
+  z-index: 3;
+  background-color: #101013;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.16'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(28, 28, 33, 0.95) 0%, rgba(12, 12, 15, 0.98) 100%);
+  border: 1.5px solid rgba(244, 196, 48, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -2px 0 rgba(117, 170, 219, 0.25),
+    0 6px 16px rgba(0, 0, 0, 0.65);
+  border-radius: 13px;
+  width: 100%;
+}
+
+.desktop-view .home-screen-fileteado .home-name-input-box {
+  max-width: 540px;
+  margin: 0 auto 12px;
+  padding: 7px 14px;
+}
+
+.home-screen-fileteado .home-name-input-box input {
+  border-color: rgba(117, 170, 219, 0.42);
+  background: rgba(4, 4, 6, 0.85);
+}
+
+.home-screen-fileteado .home-name-input-box input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(244, 196, 48, 0.22);
+}
+
+.home-screen-fileteado .home-menu {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+
+.desktop-view .home-screen-fileteado .home-menu {
+  max-width: 540px;
+  gap: 10px;
+}
+
+.home-screen-fileteado .menu-btn {
+  background-color: #121215;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23b)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(30, 30, 35, 0.96) 0%, rgba(13, 13, 16, 0.99) 100%);
+  border: 1.5px solid rgba(244, 196, 48, 0.44);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.02),
+    inset 3px 0 0 rgba(117, 170, 219, 0.58),
+    0 6px 16px rgba(0, 0, 0, 0.72);
+  position: relative;
+}
+
+.home-screen-fileteado .menu-btn:hover {
+  border-color: #f4c430;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23b)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(38, 38, 44, 0.98) 0%, rgba(16, 16, 20, 1) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 243, 176, 0.2),
+    inset 3px 0 0 #75aadb,
+    0 10px 22px rgba(0, 0, 0, 0.85),
+    0 0 14px rgba(244, 196, 48, 0.22);
+  transform: translateY(-1px);
+}
+
+.home-screen-fileteado .menu-btn .menu-icon {
+  background: radial-gradient(circle at 30% 30%, rgba(244, 196, 48, 0.16), rgba(4, 4, 6, 0.88));
+  border: 1px solid rgba(244, 196, 48, 0.42);
+}
+
+.home-screen-fileteado .menu-btn .menu-text strong {
+  color: #f8f5ec;
+}
+
+.home-screen-fileteado .menu-btn .menu-text span {
+  color: #a6b4c4;
+}
+
+.home-screen-fileteado .menu-btn.primary.menu-btn-hero {
+  background-color: #141418;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0.22'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23p)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(35, 35, 41, 0.96) 0%, rgba(13, 13, 16, 0.99) 100%);
+  border: 2px solid #f4c430;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 243, 176, 0.16),
+    inset 4px 0 0 #75aadb,
+    inset 0 -2px 0 rgba(244, 196, 48, 0.45),
+    0 10px 24px rgba(0, 0, 0, 0.82),
+    0 0 18px rgba(244, 196, 48, 0.18);
+}
+
+.home-screen-fileteado .menu-btn.primary.menu-btn-hero:hover {
+  border-color: #fff2b2;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 243, 176, 0.25),
+    inset 4px 0 0 #8cc5f5,
+    0 12px 28px rgba(0, 0, 0, 0.9),
+    0 0 22px rgba(244, 196, 48, 0.3);
+}
+
+.home-screen-fileteado .menu-btn.primary .menu-text strong {
+  color: #ffe285;
+  font-weight: 900;
+}
+
+.home-screen-fileteado .menu-btn.primary .menu-text span {
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.home-screen-fileteado .menu-btn.primary .menu-icon {
+  background: radial-gradient(circle at 30% 30%, rgba(244, 196, 48, 0.26), rgba(8, 8, 10, 0.92));
+  border-color: rgba(244, 196, 48, 0.65);
+}
+
+.home-screen-fileteado .menu-btn.primary .menu-arrow {
+  color: #f4c430;
+  font-weight: 900;
+}
+
+.home-footer-fileteado {
+  position: relative;
+  z-index: 3;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.fileteado-hallmark {
+  font-family: Georgia, serif;
+  font-size: 10.5px;
+  font-style: italic;
+  letter-spacing: 1px;
+  color: rgba(255, 234, 167, 0.72);
+}
+
+@media (max-height: 740px) and (max-width: 600px) {
+  .home-fileteado-stage {
+    padding: 10px 10px 8px;
+  }
+  .fileteado-corner {
+    width: 44px;
+    height: 44px;
+  }
+  .fileteado-flag-ribbon {
+    width: 210px;
+    height: 28px;
+  }
+  .home-screen-fileteado .home-title {
+    font-size: 26px;
+  }
+  .fileteado-divider {
+    height: 15px;
+    margin: 1px auto 4px;
+  }
 }
 
 
