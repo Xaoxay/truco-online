@@ -1,5 +1,5 @@
 // ─── Naipes Españoles Tradicionales de Truco (Estilo Fournier Auténtico) ────
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import type { Card as CardType } from '../engine/types';
 
 interface CardProps {
@@ -29,14 +29,6 @@ export function getCardUrl(suit: string, num: number | string): string {
 
 export function getCardBackUrl(): string {
   return getPublicUrl('cards/back.webp');
-}
-
-// Preload card back once so shuffle animations and opponent hands paint without white flash
-let backPreloaded = false;
-if (typeof window !== 'undefined' && !backPreloaded) {
-  backPreloaded = true;
-  const img = new Image();
-  img.src = getCardBackUrl();
 }
 
 const suitSymbols: Record<string, string> = {
@@ -160,50 +152,51 @@ export const CardFace = React.memo(function CardFace({ card, onClick, disabled, 
   );
 });
 
-/** Dorso del Naipe Español (Dorso Gaucho Tradicional) */
+/** Dorso del Naipe Español (Negro mate con X roja nítida en SVG vectorial) */
 export const CardBack = React.memo(function CardBack({ small, className = '' }: { small?: boolean; className?: string }) {
-  const [src, setSrc] = useState(getCardBackUrl);
-  const [attempt, setAttempt] = useState(0);
-
-  const handleError = () => {
-    if (attempt === 0) {
-      setAttempt(1);
-      setSrc('./cards/back.png');
-    } else {
-      setAttempt(2);
-    }
-  };
-
+  const uid = useId();
+  const bgId = `cbBg-${uid}`;
+  const xId = `cbX-${uid}`;
   return (
     <div className={`card-back-argentina ${small ? 'small-back' : ''} ${className}`} aria-hidden="true">
-      {attempt < 2 ? (
-        <img
-          src={src}
-          alt="Dorso de naipe"
-          className="card-fournier-img card-back-img"
-          loading="eager"
-          decoding="sync"
-          draggable={false}
-          onError={handleError}
-        />
-      ) : (
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            background: 'linear-gradient(135deg, #1b0a04 0%, #3d1c0c 50%, #1b0a04 100%)',
-            border: '1.5px solid #d99b16',
-            borderRadius: 'inherit',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#f4c430',
-            fontSize: small ? '11px' : '18px',
-          }}
-        >
-          ☀️
-        </div>
-      )}
+      <svg
+        className="card-back-svg"
+        viewBox="0 0 100 154"
+        preserveAspectRatio="none"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id={bgId} x1="0" y1="0" x2="100" y2="154" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#16161b" />
+            <stop offset="50%" stopColor="#09090c" />
+            <stop offset="100%" stopColor="#040406" />
+          </linearGradient>
+          <linearGradient id={xId} x1="12" y1="12" x2="88" y2="142" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ff3b3b" />
+            <stop offset="50%" stopColor="#dc2626" />
+            <stop offset="100%" stopColor="#991b1b" />
+          </linearGradient>
+        </defs>
+
+        {/* Borde exterior fino claro y fondo negro profundo */}
+        <rect x="0" y="0" width="100" height="154" rx="8" fill="#eceae4" />
+        <rect x="4" y="4" width="92" height="146" rx="5" fill={`url(#${bgId})`} />
+
+        {/* Filete interior rojo oscuro */}
+        <rect x="9" y="9" width="82" height="136" rx="3" stroke="#991b1b" strokeWidth="1.6" opacity="0.85" />
+
+        {/* X roja central nítida y marcada */}
+        <line x1="18" y1="22" x2="82" y2="132" stroke={`url(#${xId})`} strokeWidth="13" strokeLinecap="round" />
+        <line x1="82" y1="22" x2="18" y2="132" stroke={`url(#${xId})`} strokeWidth="13" strokeLinecap="round" />
+
+        {/* Brillo fino interior sobre la X roja */}
+        <line x1="18" y1="22" x2="82" y2="132" stroke="#fca5a5" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+        <line x1="82" y1="22" x2="18" y2="132" stroke="#fca5a5" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+
+        {/* Rombo central sutil en el cruce */}
+        <polygon points="50,69 57,77 50,85 43,77" fill="#09090c" stroke="#ef4444" strokeWidth="2" />
+      </svg>
     </div>
   );
 });
