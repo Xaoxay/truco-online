@@ -39,12 +39,12 @@ export function PlayerHandsHoldingCards({ cards, onPlayCard, canPlay, isDesktop 
           let translateX = 0;
 
           if (count === 3) {
-            if (idx === 0) { rot = -6; translateY = 1; translateX = -14; }
-            else if (idx === 1) { rot = 0; translateY = -4; translateX = 0; }
-            else if (idx === 2) { rot = 6; translateY = 1; translateX = 14; }
+            if (idx === 0) { rot = -4; translateY = 1; translateX = -12; }
+            else if (idx === 1) { rot = 0; translateY = -3; translateX = 0; }
+            else if (idx === 2) { rot = 4; translateY = 1; translateX = 12; }
           } else if (count === 2) {
-            if (idx === 0) { rot = -5; translateY = 0; translateX = -10; }
-            else if (idx === 1) { rot = 5; translateY = 0; translateX = 10; }
+            if (idx === 0) { rot = -3; translateY = 0; translateX = -9; }
+            else if (idx === 1) { rot = 3; translateY = 0; translateX = 9; }
           } else {
             rot = 0; translateY = 0; translateX = 0;
           }
