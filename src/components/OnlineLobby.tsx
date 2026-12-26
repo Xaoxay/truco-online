@@ -176,7 +176,7 @@ export default function OnlineLobby({
           ←
         </button>
         <div className="view-title">
-          {isHost ? `Mesa Online (${matchType})` : `Mesa Online (${matchType})`}
+          Mesa Online ({matchType})
         </div>
         <div style={{ width: 36 }} />
       </div>
@@ -291,16 +291,17 @@ export default function OnlineLobby({
               </div>
             </div>
 
-            <div className="toggle-row" style={{ marginTop: '12px' }}>
+            <div className="toggle-row" style={{ marginTop: '12px', opacity: 0.62 }}>
               <div className="toggle-info">
-                <h4>Jugar con Flor</h4>
-                <p>3 cartas del mismo palo valen 3 puntos</p>
+                <h4>Jugar con Flor <small style={{ color: '#75aadb', fontWeight: 700 }}>(Próximamente)</small></h4>
+                <p>Próximamente disponible en partidas online y vs bots</p>
               </div>
-              <label className="switch">
+              <label className="switch" title="Próximamente">
                 <input
                   type="checkbox"
-                  checked={withFlor}
-                  onChange={e => onSetFlor(e.target.checked)}
+                  checked={false}
+                  disabled
+                  onChange={() => onSetFlor(false)}
                 />
                 <span className="slider"></span>
               </label>

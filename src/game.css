@@ -7795,8 +7795,8 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 10px 6px;
-  min-height: 140px;
+  padding: 0 10px 12px;
+  min-height: 146px;
   z-index: 30;
 }
 
@@ -7856,8 +7856,8 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 
 .btn-cycle-hand-order {
   position: absolute;
-  left: 12px;
-  bottom: 146px;
+  left: 7px;
+  bottom: 56px;
   width: 34px;
   height: 34px;
   min-height: 0 !important;
@@ -8079,7 +8079,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(44px + env(safe-area-inset-bottom));
+  bottom: calc(196px + env(safe-area-inset-bottom));
   z-index: 58;
   display: flex;
   flex-direction: column;
@@ -8536,8 +8536,8 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .btn-cycle-hand-order {
-  left: 18px;
-  bottom: 134px;
+  left: 8px;
+  bottom: 66px;
   width: 40px;
   height: 40px;
 }
@@ -9285,6 +9285,145 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   .fileteado-divider {
     height: 15px;
     margin: 1px auto 4px;
+  }
+}
+
+/* ========================================================
+   PULIDO FINAL: Z-INDEX, SPINNER, RESPONSIVE Y NEGRO CUERO
+   ======================================================== */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Jerarquía consistente de overlays y modales */
+.envido-modal-overlay {
+  z-index: 950 !important;
+}
+
+.score-modal-overlay,
+.join-modal-overlay,
+.cut-modal-overlay {
+  z-index: 1000 !important;
+}
+
+.pass-play-curtain {
+  position: fixed !important;
+  z-index: 1050 !important;
+}
+
+.match-over-overlay {
+  position: fixed !important;
+  z-index: 1100 !important;
+}
+
+/* ScoreSheet fase inactiva atenuada */
+.score-phase:not(.active) {
+  opacity: 0.48;
+}
+
+/* JoinModal: evitar desborde horizontal en teléfonos angostos */
+.input-native-room-code {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 420px) {
+  .input-native-room-code {
+    font-size: 20px;
+    letter-spacing: 2px;
+  }
+}
+
+/* Reset del switch heredado de style.css dentro de OnlineLobby */
+.lobby-screen .switch {
+  background: transparent;
+  padding: 0;
+}
+
+/* Estados hover/active consistentes en Lobby y Salas */
+.btn-copy-code,
+.btn-public-room-join,
+.btn-public-room-close {
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-copy-code:hover,
+.btn-public-room-join:hover:not(:disabled),
+.btn-public-room-close:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.btn-copy-code:active,
+.btn-public-room-join:active:not(:disabled),
+.btn-public-room-close:active {
+  transform: scale(0.96);
+}
+
+/* Unificación Negro Cuero + Fileteado Porteño en modales, lobby y tarjetas */
+.home-screen-fileteado .hosted-rooms-box {
+  background: linear-gradient(180deg, rgba(24, 24, 29, 0.96) 0%, rgba(11, 11, 14, 0.98) 100%);
+  border: 1.5px solid rgba(244, 196, 48, 0.5);
+  box-shadow: inset 3px 0 0 rgba(117, 170, 219, 0.55), 0 6px 16px rgba(0, 0, 0, 0.65);
+}
+
+.score-modal,
+.join-modal,
+.join-modal-card,
+.envido-modal-card,
+.match-over-card,
+.curtain-card {
+  background: radial-gradient(circle at top, #1b1b21 0%, #0e0e12 68%, #08080a 100%) !important;
+  border: 1.5px solid rgba(244, 196, 48, 0.58) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(117, 170, 219, 0.2),
+    0 18px 46px rgba(0, 0, 0, 0.88) !important;
+}
+
+.option-card,
+.toggle-row {
+  background: linear-gradient(180deg, #18181d 0%, #0d0d10 100%);
+  border-color: rgba(244, 196, 48, 0.32);
+}
+
+.option-card.selected {
+  border-color: #f4c430;
+  box-shadow: 0 0 0 1px rgba(117, 170, 219, 0.38), 0 6px 16px rgba(0, 0, 0, 0.65);
+}
+
+.lobby-screen {
+  background:
+    radial-gradient(circle at 50% 12%, rgba(117, 170, 219, 0.1) 0%, transparent 42%),
+    radial-gradient(circle at 50% 45%, #18181d 0%, #0c0c0f 65%, #060608 100%);
+}
+
+.lobby-screen .room-code-badge,
+.lobby-screen .lobby-section,
+.lobby-screen .network-status-box {
+  background: linear-gradient(180deg, rgba(24, 24, 29, 0.94) 0%, rgba(11, 11, 14, 0.97) 100%);
+  border-color: rgba(244, 196, 48, 0.42);
+}
+
+/* Ajuste responsivo real para pantallas móviles bajas (<= 700px de alto) */
+@media (max-height: 700px) and (max-width: 899px) {
+  .game-layout-wrapper:not(.desktop-board-layout) .mobile-bottom-self-row {
+    min-height: 120px;
+    padding: 0 10px 8px;
+  }
+
+  .game-layout-wrapper:not(.desktop-board-layout) .mobile-bottom-self-row .player-hands-holder {
+    height: 118px !important;
+  }
+
+  .game-layout-wrapper:not(.desktop-board-layout) .mobile-bottom-self-row .player-hands-holder .truco-card-argentina {
+    width: 74px !important;
+    height: 114px !important;
+  }
+
+  .game-layout-wrapper:not(.desktop-board-layout) .mobile-bottom-floating-zone {
+    bottom: calc(168px + env(safe-area-inset-bottom));
   }
 }
 

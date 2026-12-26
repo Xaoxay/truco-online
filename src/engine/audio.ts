@@ -1,6 +1,22 @@
 // ─── Web Audio API Sound Effects ────────────────────────────────
 
 let ctx: AudioContext | null = null;
+const activeSoundTimers = new Set<ReturnType<typeof setTimeout>>();
+
+function scheduleSound(fn: () => void, delayMs: number) {
+  const id = setTimeout(() => {
+    activeSoundTimers.delete(id);
+    fn();
+  }, delayMs);
+  activeSoundTimers.add(id);
+}
+
+export function stopAllSounds() {
+  for (const id of activeSoundTimers) {
+    clearTimeout(id);
+  }
+  activeSoundTimers.clear();
+}
 
 function getCtx(): AudioContext {
   if (!ctx) ctx = new AudioContext();
@@ -33,7 +49,7 @@ function tone(
 
 export function soundCardPlay() {
   tone(320, 'triangle', 0.1, 0.25);
-  setTimeout(() => tone(500, 'sine', 0.06, 0.15), 50);
+  scheduleSound(() => tone(500, 'sine', 0.06, 0.15), 50);
 }
 
 export function soundCardDeal() {
@@ -48,50 +64,50 @@ export function soundShuffle() {
     260, 320, 290, 350, 270, 330, 280, 340
   ];
   freqs.forEach((freq, idx) => {
-    setTimeout(() => tone(freq, 'triangle', 0.035, 0.08), idx * 55);
+    scheduleSound(() => tone(freq, 'triangle', 0.035, 0.08), idx * 55);
   });
 
   // Fase 2: Puente y arqueo de naipes (bridge arch) a los 1.5s
-  setTimeout(() => {
+  scheduleSound(() => {
     tone(380, 'sine', 0.08, 0.12);
-    setTimeout(() => tone(460, 'triangle', 0.09, 0.14), 90);
-    setTimeout(() => tone(520, 'triangle', 0.11, 0.16), 180);
+    scheduleSound(() => tone(460, 'triangle', 0.09, 0.14), 90);
+    scheduleSound(() => tone(520, 'triangle', 0.11, 0.16), 180);
   }, 1450);
 
   // Fase 3: Corte y cierre del mazo (cut & snap) a los 1.9s y 2.1s
-  setTimeout(() => {
+  scheduleSound(() => {
     tone(190, 'triangle', 0.08, 0.12);
-    setTimeout(() => tone(230, 'triangle', 0.1, 0.15), 170);
+    scheduleSound(() => tone(230, 'triangle', 0.1, 0.15), 170);
   }, 1900);
 }
 
 export function soundCall() {
   tone(440, 'square', 0.07, 0.12);
-  setTimeout(() => tone(660, 'square', 0.15, 0.18), 80);
+  scheduleSound(() => tone(660, 'square', 0.15, 0.18), 80);
 }
 
 export function soundTruco() {
   tone(350, 'sawtooth', 0.1, 0.15);
-  setTimeout(() => tone(550, 'sawtooth', 0.1, 0.2), 100);
-  setTimeout(() => tone(700, 'sawtooth', 0.2, 0.25), 200);
+  scheduleSound(() => tone(550, 'sawtooth', 0.1, 0.2), 100);
+  scheduleSound(() => tone(700, 'sawtooth', 0.2, 0.25), 200);
 }
 
 export function soundWinRound() {
   tone(523.25, 'triangle', 0.12, 0.2);
-  setTimeout(() => tone(659.25, 'triangle', 0.12, 0.2), 100);
-  setTimeout(() => tone(783.99, 'triangle', 0.25, 0.25), 200);
+  scheduleSound(() => tone(659.25, 'triangle', 0.12, 0.2), 100);
+  scheduleSound(() => tone(783.99, 'triangle', 0.25, 0.25), 200);
 }
 
 export function soundLoseRound() {
   tone(300, 'sawtooth', 0.2, 0.15);
-  setTimeout(() => tone(220, 'sawtooth', 0.3, 0.2), 150);
+  scheduleSound(() => tone(220, 'sawtooth', 0.3, 0.2), 150);
 }
 
 export function soundMatchWin() {
   tone(523, 'triangle', 0.15, 0.25);
-  setTimeout(() => tone(659, 'triangle', 0.15, 0.25), 120);
-  setTimeout(() => tone(784, 'triangle', 0.15, 0.25), 240);
-  setTimeout(() => tone(1047, 'triangle', 0.4, 0.3), 360);
+  scheduleSound(() => tone(659, 'triangle', 0.15, 0.25), 120);
+  scheduleSound(() => tone(784, 'triangle', 0.15, 0.25), 240);
+  scheduleSound(() => tone(1047, 'triangle', 0.4, 0.3), 360);
 }
 
 export function soundButton() {

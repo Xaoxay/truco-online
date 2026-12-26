@@ -36,23 +36,23 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
         height: '100%',
         minHeight: '100%',
         maxHeight: '100%',
-        background: '#150a05',
+        background: '#09090b',
         color: '#f4c430',
         overflow: 'hidden',
         position: 'relative',
         zIndex: 50,
       }}
     >
-      {/* Barra Superior Gaucha */}
+      {/* Barra Superior Fileteada */}
       <header
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: 'max(8px, env(safe-area-inset-top)) 12px 8px',
-          background: 'radial-gradient(ellipse at 50% 0%, #2e170c 0%, #170904 100%)',
-          borderBottom: '1.5px solid #5a341b',
-          boxShadow: '0 4px 15px rgba(0,0,0,0.6)',
+          background: 'linear-gradient(180deg, #16161b 0%, #0b0b0e 100%)',
+          borderBottom: '1.5px solid rgba(244, 196, 48, 0.45)',
+          boxShadow: '0 4px 15px rgba(0,0,0,0.75)',
           flexShrink: 0,
           zIndex: 60,
         }}
@@ -67,13 +67,13 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
               padding: '6px 12px',
               minHeight: '36px',
               borderRadius: '8px',
-              border: '1.5px solid #d99b16',
-              background: 'linear-gradient(180deg, #442111 0%, #241007 100%)',
-              color: '#f7e7be',
+              border: '1.5px solid #f4c430',
+              background: 'linear-gradient(180deg, #1f1f25 0%, #0f0f13 100%)',
+              color: '#fff3c4',
               fontWeight: 700,
               fontSize: '13px',
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+              boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
             }}
             title="Volver al menú de Truco Online"
           >
@@ -82,10 +82,10 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
           </button>
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: '14px', fontWeight: 900, color: '#f7d56d', letterSpacing: '0.5px' }}>
+            <span style={{ fontSize: '14px', fontWeight: 900, color: '#ffe285', letterSpacing: '0.5px' }}>
               Anotador Oficial
             </span>
-            <span style={{ fontSize: '10px', color: '#bca182', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '10px', color: '#75aadb', textTransform: 'uppercase' }}>
               Oficial Xaoxay/truco
             </span>
           </div>
@@ -102,9 +102,9 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
               height: '34px',
               minHeight: '34px',
               borderRadius: '8px',
-              border: '1px solid #623a1e',
-              background: 'rgba(30, 15, 8, 0.85)',
-              color: '#d4af37',
+              border: '1px solid rgba(244, 196, 48, 0.4)',
+              background: 'rgba(18, 18, 22, 0.9)',
+              color: '#f4c430',
               cursor: 'pointer',
             }}
             title="Recargar Anotador"
@@ -122,8 +122,8 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
               padding: '6px 10px',
               minHeight: '34px',
               borderRadius: '8px',
-              border: '1px solid #d99b16',
-              background: 'linear-gradient(180deg, #38190c 0%, #1b0a04 100%)',
+              border: '1px solid rgba(244, 196, 48, 0.65)',
+              background: 'linear-gradient(180deg, #1d1d23 0%, #0e0e12 100%)',
               color: '#f4c430',
               fontWeight: 600,
               fontSize: '12px',
@@ -144,7 +144,7 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
           width: '100%',
           height: '100%',
           position: 'relative',
-          background: '#0e0503',
+          background: '#070709',
           overflow: 'hidden',
         }}
       >
@@ -158,14 +158,14 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '12px',
-              color: '#d4af37',
-              background: '#150a05',
+              color: '#f4c430',
+              background: '#09090b',
               zIndex: 10,
             }}
           >
             <RefreshCw size={28} className="animate-spin" style={{ animation: 'spin 1.2s linear infinite' }} />
             <span style={{ fontSize: '13px', fontWeight: 600 }}>Cargando Anotador Oficial de Truco...</span>
-            <span style={{ fontSize: '11px', color: '#997354' }}>github.com/Xaoxay/truco</span>
+            <span style={{ fontSize: '11px', color: '#75aadb' }}>github.com/Xaoxay/truco</span>
           </div>
         )}
 
@@ -181,13 +181,13 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
               padding: '20px',
               textAlign: 'center',
               gap: '14px',
-              background: '#150a05',
-              color: '#f7d56d',
+              background: '#09090b',
+              color: '#ffe285',
             }}
           >
             <WifiOff size={40} color="#e57373" />
             <h3 style={{ margin: 0, fontSize: '18px' }}>No se pudo conectar con el Anotador Web</h3>
-            <p style={{ margin: 0, fontSize: '13px', color: '#bca182', maxWidth: '340px' }}>
+            <p style={{ margin: 0, fontSize: '13px', color: '#a6b4c4', maxWidth: '340px' }}>
               Revisá tu conexión a internet o abrí la aplicación directamente en tu navegador.
             </p>
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
@@ -196,8 +196,8 @@ export default function ClassicAnotador({ onBack }: ClassicAnotadorProps) {
                 style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
-                  border: '1.5px solid #d99b16',
-                  background: '#38190c',
+                  border: '1.5px solid #f4c430',
+                  background: '#16161b',
                   color: '#fff',
                   fontWeight: 700,
                   cursor: 'pointer',

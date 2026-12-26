@@ -99,6 +99,7 @@ test("limita el archivo a las últimas 100 partidas", () => {
 
 import {
   calculateEnvido,
+  hasFlor,
   evaluateTeamTrick,
   checkTeamRoundWinner,
   canCallEnvido,
@@ -106,7 +107,7 @@ import {
   envidoChainQuieroPoints,
   envidoChainNoQuieroPoints,
 } from "../src/engine/rules.ts";
-import { chooseMultiBotCard } from "../src/engine/bot.ts";
+import { chooseMultiBotCard, botRespondTruco } from "../src/engine/bot.ts";
 import type { Card, RoundState } from "../src/engine/types.ts";
 
 test("calcula el Envido correctamente en todos los casos criollos", () => {
@@ -340,4 +341,36 @@ test("Envido encadenado: Envido + Envido (2+2), Real Envido y Falta Envido", () 
   assert.equal(envidoChainNoQuieroPoints(['envido', 'envido', 'real_envido']), 4);
   assert.equal(envidoChainNoQuieroPoints(['real_envido', 'falta_envido']), 3);
   assert.equal(envidoChainNoQuieroPoints(['envido', 'envido', 'real_envido', 'falta_envido']), 7);
+});
+
+test("reglas de seguridad: hasFlor en mano corta, Envido bloqueado tras Truco y Bot no arruga con el Ancho de Espada", () => {
+  const anchoEspada: Card = { id: 'espada-1', num: 1, suit: 'espada', power: 14, envidoVal: 1, label: '1 Espada' };
+  const cuatroBasto: Card = { id: 'basto-4', num: 4, suit: 'basto', power: 1, envidoVal: 4, label: '4 Basto' };
+  const cincoOro: Card = { id: 'oro-5', num: 5, suit: 'oro', power: 2, envidoVal: 5, label: '5 Oro' };
+
+  // hasFlor no debe fallar con manos de menos de 3 cartas
+  assert.equal(hasFlor([]), false);
+  assert.equal(hasFlor([anchoEspada]), false);
+  assert.equal(hasFlor([anchoEspada, cuatroBasto]), false);
+
+  // No se puede cantar Envido una vez que el Truco ya fue aceptado
+  const roundAfterTruco: RoundState = {
+    playerHand: [anchoEspada, cuatroBasto, cincoOro],
+    opponentHand: [anchoEspada, cuatroBasto, cincoOro],
+    tricks: [{ cards: [], winner: null }],
+    currentTrick: 0,
+    mano: 'player',
+    trucoLevel: 'truco',
+    trucoCaller: 'player',
+    envidoPlayed: false,
+    firstCardPlayed: false,
+  };
+  assert.equal(canCallEnvido(roundAfterTruco, roundAfterTruco.opponentHand, 'opponent', false), false);
+  // Pero sí se permite responder "El envido está primero" ante un canto de Truco pendiente
+  assert.equal(canCallEnvido(roundAfterTruco, roundAfterTruco.opponentHand, 'opponent', true), true);
+
+  // Con el Ancho de Espada en última carta (1 carta restante), el bot nunca debe decir no_quiero
+  assert.notEqual(botRespondTruco([anchoEspada], 'truco', roundAfterTruco, 5, 5), 'no_quiero');
+  assert.notEqual(botRespondTruco([anchoEspada], 'retruco', roundAfterTruco, 5, 5), 'no_quiero');
+  assert.notEqual(botRespondTruco([anchoEspada], 'vale4', roundAfterTruco, 5, 5), 'no_quiero');
 });

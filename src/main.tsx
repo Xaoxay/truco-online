@@ -2,7 +2,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import HomeScreen from './components/HomeScreen';
-import { TrucoNetwork, type NetworkStatus, type NetworkMessage } from './engine/network';
+import { TrucoNetwork, clearRemotePublicRoom, type NetworkStatus, type NetworkMessage } from './engine/network';
 import type { RoomConfig, HostedRoomSummary } from './engine/types';
 
 const GameBoard = lazy(() => import('./components/GameBoard'));
@@ -356,6 +356,7 @@ function MainApp() {
 
   const handleCloseHostedRoom = (targetCode: string = roomCode) => {
     if (!targetCode) return;
+    const targetRoom = hostedRooms.find(r => r.roomCode === targetCode);
     setHostedRooms(prev => {
       const next = prev.filter(r => r.roomCode !== targetCode);
       saveHostedRooms(next);
@@ -364,6 +365,8 @@ function MainApp() {
     if (networkRef.current && networkRef.current.roomCode === targetCode) {
       networkRef.current.closeRoom();
       networkRef.current = null;
+    } else {
+      clearRemotePublicRoom(targetCode, targetRoom?.hostPeerId || '');
     }
     if (roomCode === targetCode && (view === 'lobby' || view === 'game')) {
       setPendingRoundData(null);

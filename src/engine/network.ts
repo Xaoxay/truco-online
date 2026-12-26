@@ -242,19 +242,28 @@ export class TrucoNetwork {
   public initSeats(matchType: MatchType, hostName: string) {
     const total = matchType === '1v1' ? 2 : matchType === '2v2' ? 4 : 6;
     const oldSeats = [...this.seats];
+    const currentHostSeat = oldSeats.find(s => s.peerId === this.myPeerId || s.isHost);
+    const hostSeatIdx =
+      currentHostSeat && currentHostSeat.seatIndex >= 0 && currentHostSeat.seatIndex < total
+        ? currentHostSeat.seatIndex
+        : 0;
+    this.mySeatIndex = hostSeatIdx;
+
     this.seats = Array.from({ length: total }, (_, i) => {
-      if (i === 0) {
+      if (i === hostSeatIdx) {
         return {
-          seatIndex: 0,
+          seatIndex: i,
           peerId: this.myPeerId,
           name: hostName,
-          team: 0 as const,
-          avatar: DEFAULT_AVATARS[0],
+          team: (i % 2 === 0 ? 0 : 1) as 0 | 1,
+          avatar: DEFAULT_AVATARS[i] || DEFAULT_AVATARS[0],
           isHost: true,
           isConnected: true,
         };
       }
-      const existing = oldSeats.find(s => s.seatIndex === i && s.peerId);
+      const existing = oldSeats.find(
+        s => s.seatIndex === i && s.peerId && s.peerId !== this.myPeerId && !s.isHost
+      );
       if (existing) {
         return { ...existing, team: (i % 2 === 0 ? 0 : 1) as 0 | 1 };
       }
@@ -353,10 +362,13 @@ export class TrucoNetwork {
 
   public setRoomConfig(matchType: MatchType, goal: 15 | 30, withFlor: boolean) {
     if (!this.isHost) return;
+    const matchTypeChanged = this.matchType !== matchType;
     this.matchType = matchType;
     this.goal = goal;
     this.withFlor = withFlor;
-    this.initSeats(matchType, this.hostName);
+    if (matchTypeChanged || this.seats.length === 0) {
+      this.initSeats(matchType, this.hostName);
+    }
     this.broadcastRoomState();
   }
 
@@ -529,6 +541,27 @@ export class TrucoNetwork {
             const pId = msg.peerId || (msg.type === 'JOIN' ? `guest_${Date.now()}` : '');
             const pName = msg.playerName;
             let seatIdx = this.seats.findIndex(s => s.peerId === pId);
+            // Bloquear nuevos ingresos si la partida ya está en curso
+            if (this.inMatch && seatIdx === -1) {
+              if (this.client && this.client.connected && pId) {
+                try {
+                  const directTopic = `${ROOM_PREFIX}${this.roomCode}/peer/${pId}`;
+                  this.client.publish(
+                    directTopic,
+                    JSON.stringify({
+                      type: 'ROOM_CLOSED',
+                      reason: 'La partida en esta sala ya comenzó.',
+                      byPeerId: this.myPeerId,
+                      _s: ++this.sendSeq,
+                      _sid: this.sessionId,
+                      _fromPeerId: this.myPeerId,
+                    }),
+                    { qos: 1 }
+                  );
+                } catch {}
+              }
+              return;
+            }
             if (seatIdx === -1) {
               seatIdx = this.seats.findIndex(s => !s.peerId);
             }
@@ -681,18 +714,31 @@ export class TrucoNetwork {
         console.warn('[TrucoNetwork] Fuera de línea');
       });
 
+      let switchedBroker = false;
       this.client.on('error', (err) => {
         console.error('[TrucoNetwork] Error de conexión:', err);
+        if (this.destroyed || switchedBroker) return;
         if (this.everConnected) {
           this.callbacks.onStatusChange('connecting', 'Reconectando con la sala...');
           return;
         }
         if (this.currentBrokerIdx < BROKERS.length - 1) {
+          switchedBroker = true;
           this.currentBrokerIdx++;
           console.log(`[TrucoNetwork] Probando broker alternativo: ${BROKERS[this.currentBrokerIdx]}`);
-          this.client?.end(true, () => {
-            this.connectMqtt(guestName);
-          });
+          const old = this.client;
+          this.client = null;
+          if (old) {
+            try {
+              old.removeAllListeners?.();
+              old.on?.('error', () => {});
+              old.end(true, () => {
+                if (!this.destroyed) this.connectMqtt(guestName);
+              });
+            } catch {
+              if (!this.destroyed) this.connectMqtt(guestName);
+            }
+          }
         } else {
           this.callbacks.onStatusChange('error', 'Error en el servidor de juego. Reintentá en unos segundos.');
         }
@@ -758,13 +804,23 @@ export class TrucoNetwork {
         }
       }
       this.joinAttempts++;
-      if (!this.everConnected && this.joinAttempts % 6 === 0 && this.joinAttempts < 18 && !this.hasHandshakeCompleted) {
+      if (this.joinAttempts % 6 === 0 && this.joinAttempts < 18 && !this.hasHandshakeCompleted) {
         this.stopHandshake();
         this.isSubscribed = false;
         this.currentBrokerIdx = (this.currentBrokerIdx + 1) % BROKERS.length;
         const old = this.client;
         this.client = null;
-        old?.end(true, () => this.connectMqtt(guestName));
+        if (old) {
+          try {
+            old.removeAllListeners?.();
+            old.on?.('error', () => {});
+            old.end(true, () => {
+              if (!this.destroyed) this.connectMqtt(guestName);
+            });
+          } catch {
+            if (!this.destroyed) this.connectMqtt(guestName);
+          }
+        }
         return;
       }
       if (this.joinAttempts === 12 && !this.hasHandshakeCompleted) {
@@ -1023,4 +1079,50 @@ export function subscribePublicRooms(
       client = null;
     }
   };
+}
+
+/** Limpia en MQTT una sala cerrada cuando no es la conexión activa en networkRef */
+export function clearRemotePublicRoom(roomCode: string, byPeerId = '') {
+  const cleanCode = roomCode.toUpperCase().trim();
+  if (!cleanCode) return;
+  try {
+    const client = mqtt.connect(BROKERS[0], {
+      clientId: `truco-cleanup-${cleanCode}-${Math.random().toString(36).slice(2, 7)}`,
+      keepalive: 10,
+      clean: true,
+      reconnectPeriod: 0,
+      connectTimeout: 5000,
+    });
+    const finish = () => {
+      try {
+        client.removeAllListeners?.();
+        client.on?.('error', () => {});
+        client.end(true);
+      } catch {}
+    };
+    const guardTimer = setTimeout(finish, 5000);
+    client.on('connect', () => {
+      try {
+        client.publish(`${LOBBY_PREFIX}${cleanCode}`, '', { qos: 1, retain: true });
+        client.publish(
+          `${ROOM_PREFIX}${cleanCode}/meta`,
+          JSON.stringify({
+            open: false,
+            roomCode: cleanCode,
+            byPeerId,
+            closedAt: Date.now(),
+          }),
+          { qos: 1, retain: true }
+        );
+      } catch {}
+      setTimeout(() => {
+        clearTimeout(guardTimer);
+        finish();
+      }, 220);
+    });
+    client.on('error', () => {
+      clearTimeout(guardTimer);
+      finish();
+    });
+  } catch {}
 }

@@ -121,6 +121,7 @@ export function calculateEnvido(hand: Card[]): number {
 
 /** Check if hand has flor (3 cards of same suit) */
 export function hasFlor(hand: Card[]): boolean {
+  if (!hand || hand.length < 3) return false;
   return hand[0].suit === hand[1].suit && hand[1].suit === hand[2].suit;
 }
 
@@ -214,15 +215,16 @@ export function faltaEnvidoPoints(
   loserScore: number,
   goal: number,
 ): number {
+  void winnerScore;
   // In "malas" (first 15), falta envido is worth 15
   // In "buenas" (above 15), falta envido is what the loser needs to win
   if (goal === 15) {
-    return goal - loserScore;
+    return Math.max(1, goal - loserScore);
   }
   // A 30: if the loser is in malas (< 15), falta = 15
   // If the loser is in buenas (>= 15), falta = goal - loserScore
   if (loserScore < 15) return 15;
-  return goal - loserScore;
+  return Math.max(1, goal - loserScore);
 }
 
 /** Can envido still be called in this round?
@@ -243,6 +245,9 @@ export function canCallEnvido(
 
   // Si se responde a un Truco ("El envido está primero")
   if (isRespondingToTruco) return true;
+
+  // No se puede cantar Envido después de que ya se aceptó Truco
+  if (round.trucoLevel !== 'none') return false;
 
   // Si se especifica el jugador que canta:
   if (caller) {

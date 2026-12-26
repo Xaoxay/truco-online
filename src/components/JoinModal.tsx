@@ -116,9 +116,15 @@ export default function JoinModal({ open, onClose, onJoin, initialCode = '' }: J
                 autoCorrect="off"
                 spellCheck="false"
                 value={code}
-                onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                onChange={e => {
+                  const raw = e.target.value;
+                  const urlMatch = raw.match(/[?&]room=([A-Za-z0-9]+)/i);
+                  const extracted = urlMatch && urlMatch[1]
+                    ? urlMatch[1]
+                    : raw.replace(/[^A-Za-z0-9]/g, '');
+                  setCode(extracted.toUpperCase().slice(0, 10));
+                }}
                 placeholder="Ej: TRU7K4P"
-                maxLength={10}
                 className="input-native-room-code"
               />
               <button

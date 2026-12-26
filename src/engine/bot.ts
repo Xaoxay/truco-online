@@ -194,10 +194,11 @@ export function botRespondEnvido(
 
 // ─── Truco decisions ────────────────────────────────────────────
 
-/** Evaluate hand strength (0-100) */
+/** Evaluate hand strength (0-100), normalized by remaining cards so 1-card strong hands never fold */
 function handStrength(hand: Card[]): number {
+  if (!hand || hand.length === 0) return 0;
   const totalPower = hand.reduce((sum, c) => sum + c.power, 0);
-  const maxPossible = 14 + 13 + 12; // Best possible hand
+  const maxPossible = hand.length === 1 ? 14 : hand.length === 2 ? 27 : 39;
   return (totalPower / maxPossible) * 100;
 }
 

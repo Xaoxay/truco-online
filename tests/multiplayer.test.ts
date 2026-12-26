@@ -267,3 +267,23 @@ test('PublicRoomListing builds, updates match status, and rejects expired entrie
 
   net.destroy();
 });
+
+test('TrucoNetwork.setRoomConfig preserves moved host seat without duplicating host', () => {
+  const net = new TrucoNetwork({ onStatusChange: () => {}, onMessage: () => {} });
+  net.createRoom('TRUCFG1', 'Braian', '2v2', 15, false, { peerId: 'host_cfg' });
+
+  // Host moves from seat 0 to seat 2
+  net.requestChangeSeat(2);
+  assert.equal(net.mySeatIndex, 2);
+
+  // Changing goal must keep host only at seat 2 (never duplicate at seat 0)
+  net.setRoomConfig('2v2', 30, false);
+  assert.equal(net.goal, 30);
+  assert.equal(net.mySeatIndex, 2);
+  const hostOccurrences = net.seats.filter(s => s.peerId === 'host_cfg');
+  assert.equal(hostOccurrences.length, 1);
+  assert.equal(hostOccurrences[0].seatIndex, 2);
+  assert.equal(net.seats[0].peerId, '');
+
+  net.destroy();
+});
