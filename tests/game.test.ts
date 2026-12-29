@@ -103,6 +103,7 @@ import {
   evaluateTeamTrick,
   checkTeamRoundWinner,
   canCallEnvido,
+  isPieSeat,
   nextEnvidoOptions,
   envidoChainQuieroPoints,
   envidoChainNoQuieroPoints,
@@ -373,4 +374,36 @@ test("reglas de seguridad: hasFlor en mano corta, Envido bloqueado tras Truco y 
   assert.notEqual(botRespondTruco([anchoEspada], 'truco', roundAfterTruco, 5, 5), 'no_quiero');
   assert.notEqual(botRespondTruco([anchoEspada], 'retruco', roundAfterTruco, 5, 5), 'no_quiero');
   assert.notEqual(botRespondTruco([anchoEspada], 'vale4', roundAfterTruco, 5, 5), 'no_quiero');
+});
+
+test("regla de Pies en 2v2 y 3v3: solo los últimos dos en hablar pueden abrir Envido", () => {
+  // 1v1: ambos pueden cantar
+  assert.equal(isPieSeat(0, 0, 2), true);
+  assert.equal(isPieSeat(1, 0, 2), true);
+
+  // 2v2 con mano = 0 -> orden 0,1,2,3 -> solo 2 y 3 son Pies
+  assert.equal(isPieSeat(0, 0, 4), false);
+  assert.equal(isPieSeat(1, 0, 4), false);
+  assert.equal(isPieSeat(2, 0, 4), true);
+  assert.equal(isPieSeat(3, 0, 4), true);
+
+  // 2v2 con mano = 2 -> orden 2,3,0,1 -> solo 0 y 1 son Pies
+  assert.equal(isPieSeat(2, 2, 4), false);
+  assert.equal(isPieSeat(3, 2, 4), false);
+  assert.equal(isPieSeat(0, 2, 4), true);
+  assert.equal(isPieSeat(1, 2, 4), true);
+
+  // 3v3 con mano = 0 -> orden 0,1,2,3,4,5 -> solo 4 y 5 son Pies
+  assert.equal(isPieSeat(0, 0, 6), false);
+  assert.equal(isPieSeat(1, 0, 6), false);
+  assert.equal(isPieSeat(2, 0, 6), false);
+  assert.equal(isPieSeat(3, 0, 6), false);
+  assert.equal(isPieSeat(4, 0, 6), true);
+  assert.equal(isPieSeat(5, 0, 6), true);
+
+  // 3v3 con mano = 3 -> orden 3,4,5,0,1,2 -> solo 1 y 2 son Pies
+  assert.equal(isPieSeat(3, 3, 6), false);
+  assert.equal(isPieSeat(0, 3, 6), false);
+  assert.equal(isPieSeat(1, 3, 6), true);
+  assert.equal(isPieSeat(2, 3, 6), true);
 });

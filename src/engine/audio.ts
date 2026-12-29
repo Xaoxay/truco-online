@@ -3,10 +3,76 @@
 let ctx: AudioContext | null = null;
 const activeSoundTimers = new Set<ReturnType<typeof setTimeout>>();
 
+const VOICE_MUTE_STORAGE_KEY = 'truco_audio_muted_v1';
+let audioMuted: boolean = (() => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(VOICE_MUTE_STORAGE_KEY) === '1';
+    }
+  } catch {}
+  return false;
+})();
+
+let cachedArgentineVoice: SpeechSynthesisVoice | null = null;
+
+function pickArgentineVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  if (cachedArgentineVoice) return cachedArgentineVoice;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) return null;
+
+  const lower = (s: string) => (s || '').toLowerCase();
+  const findBy = (pred: (v: SpeechSynthesisVoice) => boolean) => voices.find(pred) || null;
+
+  cachedArgentineVoice =
+    // 1. Español de Argentina (es-AR) — preferir voz masculina/natural si existe
+    findBy(v => lower(v.lang) === 'es-ar' && /tomas|elena|google|microsoft|argentina/i.test(v.name)) ||
+    findBy(v => lower(v.lang) === 'es-ar') ||
+    // 2. Español Rioplatense (Uruguay es-UY)
+    findBy(v => lower(v.lang) === 'es-uy') ||
+    // 3. Español Latinoamérica / genérico
+    findBy(v => lower(v.lang).startsWith('es-419') || lower(v.lang) === 'es-cl' || lower(v.lang) === 'es-mx') ||
+    findBy(v => lower(v.lang).startsWith('es')) ||
+    null;
+
+  return cachedArgentineVoice;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  try {
+    window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+      cachedArgentineVoice = null;
+      pickArgentineVoice();
+    });
+    pickArgentineVoice();
+  } catch {}
+}
+
+export function isAudioMuted(): boolean {
+  return audioMuted;
+}
+
+export function setAudioMuted(muted: boolean): void {
+  audioMuted = Boolean(muted);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(VOICE_MUTE_STORAGE_KEY, audioMuted ? '1' : '0');
+    }
+  } catch {}
+  if (audioMuted) {
+    stopAllSounds();
+  }
+}
+
+export function toggleAudioMuted(): boolean {
+  setAudioMuted(!audioMuted);
+  return audioMuted;
+}
+
 function scheduleSound(fn: () => void, delayMs: number) {
   const id = setTimeout(() => {
     activeSoundTimers.delete(id);
-    fn();
+    if (!audioMuted) fn();
   }, delayMs);
   activeSoundTimers.add(id);
 }
@@ -16,6 +82,63 @@ export function stopAllSounds() {
     clearTimeout(id);
   }
   activeSoundTimers.clear();
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {}
+}
+
+const GAUCHO_CALL_LINES: Record<string, string[]> = {
+  truco: ['¡Truco, che!', '¡Truco, paisano!', '¡Truco!'],
+  retruco: ['¡Quiero retruco!', '¡Retruco, che!', '¡Retruco, hermano!'],
+  vale4: ['¡Quiero vale cuatro!', '¡Vale cuatro, papá!', '¡Quiero vale cuatro, che!'],
+  envido: ['¡Envido!', '¡Envido, che!'],
+  real_envido: ['¡Real envido!', '¡Real envido, paisano!'],
+  falta_envido: ['¡Falta envido!', '¡Falta envido, che!'],
+  quiero: ['¡Quiero!', '¡Venga, quiero!'],
+  no_quiero: ['No quiero.', 'Paso, no quiero.'],
+  mazo: ['¡Me voy al mazo!', '¡Al mazo!'],
+  son_buenas: ['Son buenas.'],
+};
+
+/** Reproduce con voz criolla/argentina (Web Speech API es-AR) los cantos del Truco */
+export function speakCanto(
+  callKeyOrText: string,
+  options?: { isBot?: boolean; seatIndex?: number; rawText?: boolean }
+) {
+  if (audioMuted) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    let text = callKeyOrText;
+    if (!options?.rawText) {
+      const variants = GAUCHO_CALL_LINES[callKeyOrText];
+      if (variants && variants.length > 0) {
+        text = variants[Math.floor(Math.random() * variants.length)];
+      }
+    }
+    if (!text || !text.trim()) return;
+
+    const utter = new SpeechSynthesisUtterance(text);
+    const voice = pickArgentineVoice();
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang;
+    } else {
+      utter.lang = 'es-AR';
+    }
+
+    // Variar levemente el timbre según asiento para diferenciar jugador y gauchos en la mesa
+    const seatOffset = typeof options?.seatIndex === 'number' ? (options.seatIndex % 4) : 0;
+    utter.pitch = options?.isBot ? 0.84 + seatOffset * 0.06 : 0.96;
+    utter.rate = options?.isBot ? 1.04 : 1.08;
+    utter.volume = 0.95;
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Silencioso si el navegador bloquea speechSynthesis
+  }
 }
 
 function getCtx(): AudioContext {
@@ -30,6 +153,7 @@ function tone(
   duration = 0.15,
   vol = 0.2,
 ) {
+  if (audioMuted) return;
   try {
     const c = getCtx();
     const osc = c.createOscillator();

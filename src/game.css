@@ -1110,7 +1110,7 @@ body {
 
 .truco-card-argentina.disabled:not(.table-played-card),
 .truco-card-argentina:disabled:not(.table-played-card) {
-  opacity: 0.85;
+  opacity: 1;
   cursor: default;
 }
 
@@ -7901,6 +7901,49 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   transform: scale(0.92);
 }
 
+.btn-floating-voice-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 58px;
+  width: 34px;
+  height: 34px;
+  min-height: 0 !important;
+  border-radius: 50%;
+  border: 1.5px solid rgba(212, 175, 55, 0.58);
+  background: rgba(16, 12, 9, 0.86);
+  color: #facc15 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.78);
+  cursor: pointer;
+  z-index: 36;
+  padding: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.btn-floating-voice-toggle:hover {
+  border-color: #facc15;
+  background: rgba(40, 28, 14, 0.94);
+  color: #fef08a !important;
+}
+
+.btn-floating-voice-toggle:active {
+  transform: scale(0.92);
+}
+
+.btn-floating-voice-toggle.is-muted {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(34, 12, 12, 0.9);
+  color: #fca5a5 !important;
+}
+
+.btn-floating-voice-toggle.is-muted:hover {
+  border-color: #f87171;
+  background: rgba(54, 16, 16, 0.95);
+  color: #fecaca !important;
+}
+
 .mobile-senas-trigger-wrap {
   position: relative;
   flex-shrink: 0;
@@ -8344,13 +8387,13 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .table-cards-3d-plane {
-  transform: perspective(520px) rotateX(31deg);
+  transform: perspective(860px) rotateX(16deg);
   transform-origin: 50% 54%;
   transform-style: preserve-3d;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-2v2 .table-cards-3d-plane {
-  margin-top: -50px;
+  margin-top: 22px;
 }
 
 .game-layout-wrapper.desktop-board-layout .table-felt-multi.pov-wooden-table.match-3v3 {
@@ -8410,7 +8453,7 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-2v2 .pov-side-right {
-  right: clamp(-134px, calc((100vw - 980px) * -0.45), -4px) !important;
+  right: clamp(-128px, calc((100vw - 980px) * -0.45), -4px) !important;
   left: auto !important;
   top: 72px !important;
   align-items: flex-start !important;
@@ -8487,77 +8530,91 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-3v3-cards-grid {
-  max-width: 376px;
-  column-gap: 12px;
+  max-width: 404px;
+  column-gap: 14px;
   row-gap: 14px;
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-3v3-card-cell {
-  min-width: 66px;
-  min-height: 96px;
+  min-width: 74px;
+  min-height: 110px;
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-3v3-card-cell .table-stack-card-wrap:not(:first-child) {
   margin-left: 0 !important;
-  margin-top: -74px;
+  margin-top: -82px;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-board {
-  max-width: 476px !important;
-  row-gap: 4px !important;
+  max-width: 492px !important;
+  row-gap: 2px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-board .table-stack-card-wrap:not(:first-child) {
   margin-left: 0 !important;
-  margin-top: -84px;
+  margin-top: -80px;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-played-card-frame {
   width: auto !important;
-  min-width: 66px !important;
+  min-width: 74px !important;
   height: auto !important;
-  min-height: 96px !important;
+  min-height: 110px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-played-card-frame .truco-card-argentina {
-  width: 66px !important;
-  height: 96px !important;
+  width: 74px !important;
+  height: 110px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-card-frame {
   width: auto !important;
   min-width: 74px !important;
   height: auto !important;
-  min-height: 106px !important;
+  min-height: 104px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .pov-cross-card-frame .truco-card-argentina,
 .game-layout-wrapper.desktop-board-layout .cross-ghost-card.mobile-invisible-ghost {
   width: 74px !important;
-  height: 106px !important;
+  height: 104px !important;
+}
+
+.game-layout-wrapper.desktop-board-layout .table-card-stack .truco-card-argentina.table-played-card {
+  border: 1.5px solid #ffffff !important;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 6px 16px rgba(0, 0, 0, 0.62) !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stacked-board {
   gap: 16px;
-  min-height: 244px;
+  min-height: 268px;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row {
-  min-height: 118px;
+  min-height: 134px;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row .truco-card-argentina {
-  width: 82px !important;
-  height: 118px !important;
+  width: 90px !important;
+  height: 134px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .onevone-stack-row .table-stack-card-wrap:not(:first-child) {
   margin-left: 0 !important;
-  margin-top: -92px;
+  margin-top: -102px;
 }
 
 .game-layout-wrapper.desktop-board-layout .btn-cycle-hand-order {
   left: 8px;
+  bottom: 66px;
+  width: 40px;
+  height: 40px;
+}
+
+.game-layout-wrapper.desktop-board-layout .btn-floating-voice-toggle {
+  right: 18px;
   bottom: 66px;
   width: 40px;
   height: 40px;
@@ -8574,31 +8631,32 @@ input:checked + .slider:before { transform: translateX(20px); background-color: 
   max-width: 580px !important;
   margin: 0 auto !important;
   padding: 0 18px 8px;
-  min-height: 170px;
+  min-height: 174px;
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-bottom-self-row .player-hands-holder {
   order: 0 !important;
-  height: 168px !important;
-  max-width: 344px !important;
+  height: 172px !important;
+  max-width: 360px !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-bottom-self-row .player-hands-holder .truco-card-argentina {
-  width: 106px !important;
-  height: 162px !important;
+  width: 110px !important;
+  height: 168px !important;
   border-radius: 10px !important;
-  border: 1.5px solid #f2ece0 !important;
+  border: 1.5px solid #ffffff !important;
   background: #ffffff !important;
   opacity: 1 !important;
   filter: none !important;
   box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
     0 2px 0 #dfd6c3,
     0 5px 0 #bfb39c,
-    0 14px 28px rgba(0, 0, 0, 0.8) !important;
+    0 14px 28px rgba(0, 0, 0, 0.82) !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .mobile-bottom-floating-zone {
-  bottom: calc(226px + env(safe-area-inset-bottom)) !important;
+  bottom: calc(234px + env(safe-area-inset-bottom)) !important;
 }
 
 .game-layout-wrapper.desktop-board-layout .game-toast-popup {

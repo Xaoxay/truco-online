@@ -276,6 +276,16 @@ export function canCallEnvido(
   return true;
 }
 
+/**
+ * En 2v2 (4 jugadores) y 3v3 (6 jugadores), solo los últimos dos asientos en hablar
+ * en la primera ronda (los "Pies" de cada equipo) pueden cantar Envido inicialmente.
+ */
+export function isPieSeat(seatIndex: number, manoSeat: number, totalSeats: number): boolean {
+  if (totalSeats <= 2) return true;
+  const rel = ((seatIndex - manoSeat) % totalSeats + totalSeats) % totalSeats;
+  return rel === totalSeats - 2 || rel === totalSeats - 1;
+}
+
 /** Can truco be called / escalated? */
 export function canCallTruco(round: RoundState, caller: PlayerId): boolean {
   // Can't call if already at vale4

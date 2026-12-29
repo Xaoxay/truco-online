@@ -17,6 +17,9 @@ import {
   soundCardDeal,
   soundShuffle,
   stopAllSounds,
+  isAudioMuted,
+  toggleAudioMuted,
+  speakCanto,
 } from '../engine/audio';
 import { dealHands, dealMultiHands } from '../engine/deck';
 import {
@@ -26,6 +29,7 @@ import {
   evaluateTeamTrick,
   checkTeamRoundWinner,
   canCallEnvido,
+  isPieSeat,
   canCallTruco,
   nextTrucoLevel,
   whoGoesFirst,
@@ -204,6 +208,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSenasOpen, setMobileSenasOpen] = useState(false);
   const [mobileEnvidoOpen, setMobileEnvidoOpen] = useState(false);
+  const [audioMuted, setAudioMuted] = useState<boolean>(() => isAudioMuted());
+  const handleToggleAudio = () => {
+    const nextMuted = toggleAudioMuted();
+    setAudioMuted(nextMuted);
+    if (!nextMuted) soundButton();
+  };
   const [showDesktopFosforos, setShowDesktopFosforos] = useState(true);
   const [showDesktopChat, setShowDesktopChat] = useState(true);
   const [chatInput, setChatInput] = useState('');
@@ -275,6 +285,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     : (tricks[0]?.oppCard !== null);
 
   const isMyTurn = isMulti ? currentTurnSeat === mySeatIdx : turn === 'player';
+  const isMySeatPie = !isMulti || isPieSeat(mySeatIdx, manoSeat, defaultMultiSeats.length);
 
   const canPlayCard =
     isMyTurn &&
@@ -284,7 +295,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     !roundEndedRef.current &&
     !matchOverRef.current;
 
-  // Puede cantar Envido por turno propio (respetando la prioridad de la Mano y antes de aceptar Truco):
+  // Puede cantar Envido por turno propio:
+  // - En 1v1: respeta la prioridad de la Mano.
+  // - En 2v2 y 3v3: solo los últimos dos jugadores en hablar (los "Pies") pueden cantar Envido inicialmente.
   const canPlayerCallEnvidoOnTurn =
     !envidoPlayed &&
     trucoLevel === 'none' &&
@@ -296,9 +309,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     !matchOverRef.current &&
     pendingCall === null &&
     isMyTurn &&
-    (isPlayerMano || opponentPlayedTrick0Card);
+    (isMulti ? isMySeatPie : (isPlayerMano || opponentPlayedTrick0Card));
 
-  // Puede cantar Envido ante un Truco del rival ("El envido está primero"):
+  // Puede cantar Envido ante un Truco del rival ("El envido está primero"; en 2v2/3v3 solo los Pies):
   const canPlayerCallEnvidoOverTruco =
     !envidoPlayed &&
     currentTrick === 0 &&
@@ -309,12 +322,14 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     !matchOverRef.current &&
     pendingCall !== null &&
     pendingCall.caller === 'opponent' &&
-    pendingCall.type === 'truco';
+    pendingCall.type === 'truco' &&
+    isMySeatPie;
 
   const canPlayerCallEnvido = canPlayerCallEnvidoOnTurn || canPlayerCallEnvidoOverTruco;
 
+  // En 2v2 y 3v3, cualquiera del equipo puede cantar Truco / Retruco / Vale 4 (en 1v1 solo en tu turno):
   const canCallTrucoOnTurn =
-    isMyTurn &&
+    (isMulti || isMyTurn) &&
     pendingCall === null &&
     dealPhase === 'idle' &&
     !roundResolvingRef.current &&
@@ -1144,10 +1159,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         trucoLevelRef.current === 'none' &&
         trickIdx === 0 &&
         botHand.length === 3 &&
-        (seatIdx === manoSeatRef.current || firstCardPlayedRef.current);
+        isPieSeat(seatIdx, manoSeatRef.current, defaultMultiSeats.length);
 
       if (canBotCallEnvidoHere && botShouldCallEnvido(botHand, botRoundView, scoreO, scoreP)) {
         soundCall();
+        speakCanto('envido', { isBot: true, seatIndex: seatIdx });
         setEnvidoChain(['envido']);
         setPendingCall({ type: 'envido', caller: 'opponent' });
         const envTxt = botPhrase('envido');
@@ -1164,6 +1180,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         const nextLevel = nextTrucoLevel(trucoLevelRef.current);
         if (nextLevel && nextLevel !== 'none') {
           soundTruco();
+          speakCanto(nextLevel, { isBot: true, seatIndex: seatIdx });
           setPendingCall({ type: nextLevel, caller: 'opponent' });
           const nextPhrase = botPhrase(nextLevel as any);
           triggerSeatSpeech(seatIdx, nextPhrase, 'canto');
@@ -1585,6 +1602,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           setTrucoCaller('player');
         }
         soundTruco();
+        speakCanto(msg.call, { isBot: true, seatIndex: 1 });
         setPendingCall({ type: msg.call, caller: 'opponent' });
         triggerOppSpeech(formatCallText(msg.call), isEnvidoType(msg.call) ? 'envido' : 'canto');
         break;
@@ -1599,6 +1617,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       }
       case 'GO_MAZO': {
         if (roundEndedRef.current || matchOverRef.current) break;
+        speakCanto('mazo', { isBot: true, seatIndex: 1 });
         triggerOppSpeech('¡Me voy al mazo!', 'canto');
         showToast(`${config.opponentName} se fue al mazo`);
         awardTrucoTo('player');
@@ -1723,6 +1742,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
           setTrucoCaller(pend.caller);
         }
         soundTruco();
+        speakCanto(msg.call, { isBot: true, seatIndex: msg.seatIndex });
         const callText = formatCallText(msg.call as any);
         const bubbleType = isEnvidoType(msg.call as any) ? 'envido' : 'canto';
         triggerSeatSpeech(msg.seatIndex, callText, bubbleType);
@@ -1757,6 +1777,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       }
       case 'GO_MAZO_MULTI': {
         if (msg.seatIndex === mySeatIdx) break;
+        speakCanto('mazo', { isBot: true, seatIndex: msg.seatIndex });
         triggerSeatSpeech(msg.seatIndex, '¡Al mazo!', 'canto');
         showToast(`${defaultMultiSeats[msg.seatIndex]?.name} se fue al mazo`);
         const winnerTeam = msg.team === 0 ? 1 : 0;
@@ -2129,6 +2150,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       if (!envidoPlayedRef.current && trucoLevelRef.current === 'none' && trickIdx === 0 && botHand.length === 3 &&
           botShouldCallEnvido(botHand, roundView(), scoreO, scoreP)) {
         soundCall();
+        speakCanto('envido', { isBot: true, seatIndex: 1 });
         setEnvidoChain(['envido']);
         setPendingCall({ type: 'envido', caller: 'opponent' });
         triggerOppSpeech(botPhrase('envido'), 'envido');
@@ -2141,6 +2163,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         const nextLevel = nextTrucoLevel(trucoLevelRef.current);
         if (nextLevel && nextLevel !== 'none') {
           soundTruco();
+          speakCanto(nextLevel, { isBot: true, seatIndex: 1 });
           setPendingCall({ type: nextLevel, caller: 'opponent' });
           const nextPhrase = botPhrase(nextLevel as any);
           triggerOppSpeech(nextPhrase, 'canto');
@@ -2214,6 +2237,14 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     if (pend && pend.caller === who) return; // ya hay un canto mío esperando respuesta
     if (isEnvidoType(callType)) {
       if (envidoPlayedRef.current) return;
+      if (
+        who === 'player' &&
+        isMulti &&
+        envidoChainRef.current.length === 0 &&
+        !isPieSeat(mySeatIdx, manoSeatRef.current, defaultMultiSeats.length)
+      ) {
+        return;
+      }
       const allowed = nextEnvidoOptions(envidoChainRef.current);
       if (!allowed.includes(callType as EnvidoType)) return;
       setEnvidoChain([...envidoChainRef.current, callType as EnvidoType]);
@@ -2231,6 +2262,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     }
 
     soundTruco();
+    speakCanto(callType, { isBot: who === 'opponent', seatIndex: who === 'opponent' ? rivalSeatIdx : mySeatIdx });
     setPendingCall({ type: callType, caller: who });
 
     const callText = formatCallText(callType);
@@ -2292,6 +2324,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         if (nextEnvidoOptions(chain).includes(resp)) {
           const updatedChain = [...chain, resp];
           setEnvidoChain(updatedChain);
+          speakCanto(resp, { isBot: true, seatIndex: rivalSeatIdx });
           const raiseTxt = formatCallText(resp);
           triggerOppSpeech(raiseTxt, 'envido');
           if (isMulti) triggerSeatSpeech(rivalSeatIdx, raiseTxt, 'envido');
@@ -2323,6 +2356,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       const respTxt = botPhrase(resp);
       if (resp === 'retruco' || resp === 'vale4') {
         // Subir = aceptar el canto del jugador
+        speakCanto(resp, { isBot: true, seatIndex: rivalSeatIdx });
         triggerOppSpeech(respTxt, 'canto');
         if (isMulti) triggerSeatSpeech(rivalSeatIdx, respTxt, 'canto');
         setTrucoLevel(callType as TrucoLevel);
@@ -2398,27 +2432,33 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     // 2. El Pie responde ("¡X son mejores!" o "¡Son buenas!")
     // 3. Festejo del ganador con globo dorado y banner central de mesa
     if (isPlayerTeamMano) {
+      speakCanto(`¡Tengo ${pEnvido}!`, { isBot: false, seatIndex: mySeatIdx, rawText: true });
       triggerPlayerSpeech(`¡Tengo ${pEnvido}!`, 'envido', 2200);
       if (isMulti) triggerSeatSpeech(manoSeatRef.current, `¡Tengo ${pEnvido}!`, 'envido', 2200);
 
       later(() => {
         if (oEnvido > pEnvido) {
+          speakCanto(`¡${oEnvido} son mejores!`, { isBot: true, seatIndex: rivalSeatIdx, rawText: true });
           triggerOppSpeech(`¡${oEnvido} son mejores!`, 'envido', 2200);
           if (isMulti) triggerSeatSpeech(rivalSeatIdx, `¡${oEnvido} son mejores!`, 'envido', 2200);
         } else {
+          speakCanto('son_buenas', { isBot: true, seatIndex: rivalSeatIdx });
           triggerOppSpeech('¡Son buenas!', 'canto', 2200);
           if (isMulti) triggerSeatSpeech(rivalSeatIdx, '¡Son buenas!', 'canto', 2200);
         }
       }, 1200);
     } else {
+      speakCanto(`¡Tengo ${oEnvido}!`, { isBot: true, seatIndex: rivalSeatIdx, rawText: true });
       triggerOppSpeech(`¡Tengo ${oEnvido}!`, 'envido', 2200);
       if (isMulti) triggerSeatSpeech(manoSeatRef.current, `¡Tengo ${oEnvido}!`, 'envido', 2200);
 
       later(() => {
         if (pEnvido > oEnvido) {
+          speakCanto(`¡${pEnvido} son mejores!`, { isBot: false, seatIndex: mySeatIdx, rawText: true });
           triggerPlayerSpeech(`¡${pEnvido} son mejores!`, 'envido', 2200);
           if (isMulti) triggerSeatSpeech(mySeatIdx, `¡${pEnvido} son mejores!`, 'envido', 2200);
         } else {
+          speakCanto('son_buenas', { isBot: false, seatIndex: mySeatIdx });
           triggerPlayerSpeech('¡Son buenas!', 'canto', 2200);
           if (isMulti) triggerSeatSpeech(mySeatIdx, '¡Son buenas!', 'canto', 2200);
         }
@@ -2512,9 +2552,11 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     const respType = isEnvidoType(callType) ? 'envido' : 'canto';
 
     if (responder === 'player') {
+      speakCanto(resp, { isBot: false, seatIndex: mySeatIdx });
       triggerPlayerSpeech(respText, respType);
       if (isMulti) triggerSeatSpeech(mySeatIdx, respText, respType);
     } else {
+      speakCanto(resp, { isBot: true, seatIndex: rivalSeatIdx });
       triggerOppSpeech(respText, respType);
       if (isMulti) triggerSeatSpeech(rivalSeatIdx, respText, respType);
     }
@@ -2624,6 +2666,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     setMobileMenuOpen(false);
     setMobileSenasOpen(false);
     soundButton();
+    speakCanto('mazo', { isBot: who === 'opponent', seatIndex: who === 'opponent' ? rivalSeatIdx : mySeatIdx });
     if (who === 'player') {
       triggerPlayerSpeech('¡Me voy al mazo!', 'canto');
       if (isMulti) triggerSeatSpeech(mySeatIdx, '¡Me voy al mazo!', 'canto');
@@ -3341,6 +3384,29 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
                 canPlay={canPlayCard}
                 isDesktop={false}
               />
+
+              <button
+                type="button"
+                className={`btn-floating-voice-toggle ${audioMuted ? 'is-muted' : ''}`}
+                onClick={handleToggleAudio}
+                aria-label={audioMuted ? 'Activar voces y sonidos' : 'Silenciar voces y sonidos'}
+                title={audioMuted ? 'Activar voces y sonidos' : 'Silenciar voces y sonidos'}
+                aria-pressed={audioMuted}
+              >
+                {audioMuted ? (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <line x1="23" y1="9" x2="17" y2="15" />
+                    <line x1="17" y1="9" x2="23" y2="15" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </svg>
+                )}
+              </button>
 
               <div className="mobile-senas-trigger-wrap">
                 {mobileSenasOpen && (
