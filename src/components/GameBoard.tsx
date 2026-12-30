@@ -262,7 +262,14 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   const [turn, setTurnState] = useState<PlayerId>('player');
   const setTurn = (v: PlayerId) => { turnRef.current = v; setTurnState(v); };
   const [pendingCall, setPendingCallState] = useState<PendingCall | null>(null);
-  const setPendingCall = (v: PendingCall | null) => { pendingCallRef.current = v; setPendingCallState(v); };
+  const setPendingCall = (v: PendingCall | null) => {
+    pendingCallRef.current = v;
+    setPendingCallState(v);
+    if (v !== null) {
+      if (envidoModalTimerRef.current) clearTimeout(envidoModalTimerRef.current);
+      setEnvidoModal(null);
+    }
+  };
 
   const [trucoLevel, setTrucoLevelState] = useState<TrucoLevel>('none');
   const setTrucoLevel = (v: TrucoLevel) => { trucoLevelRef.current = v; setTrucoLevelState(v); };
@@ -335,7 +342,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   // En 2v2 y 3v3, cualquiera del equipo puede cantar Truco / Retruco / Vale 4 (en 1v1 solo en tu turno):
   const canCallTrucoOnTurn =
-    (isMulti || isMyTurn) &&
+    (isMulti ? currentTurnSeat >= 0 : isMyTurn) &&
     pendingCall === null &&
     dealPhase === 'idle' &&
     !roundResolvingRef.current &&
@@ -1719,6 +1726,9 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         if (network?.isHost) break;
         // Descarta duplicados (MQTT puede entregar un mensaje dos veces)
         if ((msg.roundNum ?? 0) <= lastRoundNumRef.current) break;
+        if (matchOverRef.current) {
+          resetMatch();
+        }
         applyGuestRound(msg);
         soundWinRound();
         showToast('¡Nueva mano! Repartió ' + (msg.hostName || config.opponentName));
