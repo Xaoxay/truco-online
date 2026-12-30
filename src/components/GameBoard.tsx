@@ -163,6 +163,12 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
   const multiHandsRef = useRef<CardType[][]>([]);
   const multiInitialHandsRef = useRef<CardType[][]>([]);
+  const queuedMultiPlaysRef = useRef<{
+    seatIndex: number;
+    team: 0 | 1;
+    card: CardType;
+    trickIndex: number;
+  }[]>([]);
   const currentTrickPlaysRef = useRef<{
     seatIndex: number;
     team: 0 | 1;
@@ -809,17 +815,71 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     return () => clearTimeout(multiWatchdog);
   }, [isMulti, currentTurnSeat, pendingCall, dealPhase, currentTrickPlays]);
 
+  // Watchdog 4: Auto-reparación si un turno queda desincronizado en 1v1 (online/bot) o en -1 en multi
+  useEffect(() => {
+    if (matchOverRef.current || roundEndedRef.current || roundResolvingRef.current || dealPhase !== 'idle' || pendingCall !== null) return;
+
+    if (!isMulti) {
+      const slot = tricks[currentTrick];
+      if (!slot) return;
+      if (slot.oppCard !== null && slot.playerCard === null && turn !== 'player') {
+        setTurn('player');
+        return;
+      }
+      if (slot.playerCard !== null && slot.oppCard !== null && slot.winner === null) {
+        const t = setTimeout(() => {
+          if (!roundEndedRef.current && !matchOverRef.current && tricksRef.current[currentTrickRef.current]?.winner === null) {
+            resolveTrick(tricksRef.current, currentTrickRef.current);
+          }
+        }, 650);
+        return () => clearTimeout(t);
+      }
+      return;
+    }
+
+    if (currentTurnSeat === -1) {
+      const t = setTimeout(() => {
+        if (
+          currentTurnSeatRef.current !== -1 ||
+          dealPhaseRef.current !== 'idle' ||
+          pendingCallRef.current !== null ||
+          roundEndedRef.current ||
+          roundResolvingRef.current ||
+          matchOverRef.current
+        ) return;
+        const seatCount = defaultMultiSeats.length;
+        const plays = currentTrickPlaysRef.current;
+        if (plays.length >= seatCount) {
+          resolveMultiTrick(plays, currentTrickRef.current, multiHandsRef.current);
+          return;
+        }
+        const nextSeat =
+          plays.length > 0
+            ? (plays[plays.length - 1].seatIndex + 1) % seatCount
+            : manoSeatRef.current;
+        setCurrentTurnSeat(nextSeat);
+        if (defaultMultiSeats[nextSeat]?.isBot && (!network || network.isHost)) {
+          later(() => runMultiBotTurn(nextSeat, multiHandsRef.current, currentTrickRef.current, plays), 400);
+        }
+      }, 1800);
+      return () => clearTimeout(t);
+    }
+  }, [isMulti, turn, currentTurnSeat, tricks, currentTrick, pendingCall, dealPhase, currentTrickPlays]);
+
   /** Destrabe de emergencia manual en pantalla */
   const handleEmergencyDestrabe = () => {
     soundButton();
     clearRoundTimers();
     setDealPhase('idle');
+    setFlyingCards([]);
     setPendingCall(null);
     setEnvidoModal(null);
     setPlayerSpeech(null);
     setOppSpeech(null);
     setCenterBanner(null);
     roundEndedRef.current = false;
+    roundResolvingRef.current = false;
+    queuedMultiPlaysRef.current = [];
 
     if (isMulti) {
       const seatCount = defaultMultiSeats.length;
@@ -914,6 +974,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
     roundEndedRef.current = false;
     roundResolvingRef.current = false;
     envidoSettledRef.current = false;
+    queuedMultiPlaysRef.current = [];
     if (envidoModalTimerRef.current) clearTimeout(envidoModalTimerRef.current);
     setEnvidoModal(null);
     setPlayerSpeech(null);
@@ -977,9 +1038,10 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
               setMultiHands(currentMulti);
             }
             if (targetSeat === mySeatIdx) {
+              const effectiveHand = initialPlayerHandRef.current.length > 0 ? initialPlayerHandRef.current : myHand;
               const currentP = [...playerHandRef.current];
-              if (currentP.length <= cardRound && myHand[cardRound]) {
-                currentP.push(myHand[cardRound]);
+              if (currentP.length <= cardRound && effectiveHand[cardRound]) {
+                currentP.push(effectiveHand[cardRound]);
                 setPlayerHand(currentP);
               }
             }
@@ -989,10 +1051,21 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
       later(() => {
         if (matchOverRef.current) return;
-        setPlayerHand(myHand);
+        const effectiveHand = initialPlayerHandRef.current.length > 0 ? initialPlayerHandRef.current : myHand;
+        const alreadyPlayedMyCard = currentTrickPlaysRef.current.some(p => p.seatIndex === mySeatIdx);
+        if (!alreadyPlayedMyCard && effectiveHand.length > 0) {
+          setPlayerHand(effectiveHand);
+        }
         setFlyingCards([]);
         setDealPhase('idle');
-        setCurrentTurnSeat(nextManoSeat);
+
+        // Si el Host o bots ya jugaron durante nuestra animación de reparto, NO pisar el turno al Mano
+        const livePlays = currentTrickPlaysRef.current;
+        if (currentTrickRef.current === 0 && livePlays.length === 0) {
+          setCurrentTurnSeat(nextManoSeat);
+        } else if (currentTurnSeatRef.current === -1 && livePlays.length > 0 && livePlays.length < seatCount) {
+          setCurrentTurnSeat((livePlays[livePlays.length - 1].seatIndex + 1) % seatCount);
+        }
 
         const manoName = defaultMultiSeats[nextManoSeat]?.name || 'Vos';
         soundWinRound();
@@ -1094,20 +1167,39 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
       // (a la derecha del que mezcló / a la izquierda del que empieza) y arranca la mano
       later(() => {
         if (matchOverRef.current) return;
-        setPlayerHand(hands[mySeatIdx] || hands[0]);
-        setOppHandCards(hands[1] ? [...hands[1]] : []);
-        setOppCardsCount(3);
-        setMultiHands(hands);
+        const livePlays = currentTrickPlaysRef.current;
+        const hasEarlyPlays = currentTrickRef.current > 0 || livePlays.length > 0;
+
+        if (!hasEarlyPlays) {
+          setPlayerHand(hands[mySeatIdx] || hands[0]);
+          setOppHandCards(hands[1] ? [...hands[1]] : []);
+          setOppCardsCount(3);
+          setMultiHands(hands);
+          setCurrentTurnSeat(nextManoSeat);
+        } else {
+          // Si un invitado humano que era Mano ya jugó durante el reparto, filtrar sus cartas ya jugadas y no pisar el turno
+          const playedCardIds = new Set(livePlays.map(p => p.card.id));
+          const syncedHands = hands.map(h => h.filter(c => !playedCardIds.has(c.id)));
+          setMultiHands(syncedHands);
+          if (!livePlays.some(p => p.seatIndex === mySeatIdx)) {
+            setPlayerHand(syncedHands[mySeatIdx] || hands[0]);
+          }
+          if (currentTurnSeatRef.current === -1 && livePlays.length < seatCount) {
+            setCurrentTurnSeat((livePlays[livePlays.length - 1].seatIndex + 1) % seatCount);
+          }
+        }
         setFlyingCards([]);
         setDealPhase('idle');
-        setCurrentTurnSeat(nextManoSeat);
 
         const manoName = defaultMultiSeats[nextManoSeat]?.name || 'Vos';
         soundWinRound();
         showToast(`¡Mano repartida! Es Mano y empieza ${manoName}`);
 
-        if (defaultMultiSeats[nextManoSeat]?.isBot && (!network || network.isHost)) {
+        const activeTurn = currentTurnSeatRef.current;
+        if (!hasEarlyPlays && defaultMultiSeats[nextManoSeat]?.isBot && (!network || network.isHost)) {
           later(() => runMultiBotTurn(nextManoSeat, hands, 0, []), 900);
+        } else if (hasEarlyPlays && activeTurn >= 0 && defaultMultiSeats[activeTurn]?.isBot && (!network || network.isHost)) {
+          later(() => runMultiBotTurn(activeTurn, multiHandsRef.current, currentTrickRef.current, currentTrickPlaysRef.current), 600);
         }
       }, totalDeals * stepInterval + 340);
     }, 2200);
@@ -1283,8 +1375,76 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         : manoSeatRef.current;
       setCurrentTurnSeat(nextLeader);
 
+      // Drenar jugadas de la nueva baza que llegaron antes de terminar la pausa visual de la baza anterior
+      const queuedForNext = queuedMultiPlaysRef.current.filter(q => q.trickIndex === nextTrickIdx);
+      if (queuedForNext.length > 0) {
+        queuedMultiPlaysRef.current = queuedMultiPlaysRef.current.filter(q => q.trickIndex !== nextTrickIdx);
+        for (const qPlay of queuedForNext) {
+          applyRemoteMultiPlay(qPlay);
+        }
+        return;
+      }
+
       if (defaultMultiSeats[nextLeader]?.isBot && (!network || network.isHost)) {
         later(() => runMultiBotTurn(nextLeader, curHands, nextTrickIdx, []), 900);
+      }
+    }
+  };
+
+  const applyRemoteMultiPlay = (msg: { seatIndex: number; team: 0 | 1; card: CardType; trickIndex: number }) => {
+    if (matchOverRef.current || roundEndedRef.current || roundResolvingRef.current) return;
+    if (msg.seatIndex === mySeatIdx) return;
+
+    const seatCount = defaultMultiSeats.length;
+    if (msg.trickIndex < currentTrickRef.current) return;
+
+    // Si llegó una jugada de la baza siguiente mientras todavía estamos en la pausa de 1200ms de la baza actual,
+    // resolver la baza actual inmediatamente para no descartar la carta ni trabar el turno.
+    if (msg.trickIndex > currentTrickRef.current) {
+      if (currentTrickPlaysRef.current.length >= seatCount) {
+        resolveMultiTrick(currentTrickPlaysRef.current, currentTrickRef.current, multiHandsRef.current);
+      }
+      if (matchOverRef.current || roundEndedRef.current || roundResolvingRef.current) return;
+      if (msg.trickIndex > currentTrickRef.current) {
+        const alreadyQueued = queuedMultiPlaysRef.current.some(
+          q => q.seatIndex === msg.seatIndex && q.trickIndex === msg.trickIndex
+        );
+        if (!alreadyQueued) {
+          queuedMultiPlaysRef.current.push(msg);
+        }
+        return;
+      }
+    }
+
+    if (currentTrickPlaysRef.current.some(p => p.seatIndex === msg.seatIndex)) return;
+
+    soundCardPlay();
+    const play = {
+      seatIndex: msg.seatIndex,
+      team: msg.team,
+      card: msg.card,
+      playerName: defaultMultiSeats[msg.seatIndex]?.name || 'Jugador',
+    };
+    const updatedPlays = [...currentTrickPlaysRef.current, play];
+    setCurrentTrickPlays(updatedPlays);
+    appendRoundPlay(msg.seatIndex, msg.card);
+
+    const updatedHands = multiHandsRef.current.map((h, i) => {
+      if (i !== msg.seatIndex) return [...h];
+      if (h.length === 0) return h;
+      const filtered = h.filter(c => c.id !== msg.card.id);
+      return filtered.length < h.length ? filtered : h.slice(1);
+    });
+    setMultiHands(updatedHands);
+
+    if (updatedPlays.length === seatCount) {
+      setCurrentTurnSeat(-1);
+      later(() => resolveMultiTrick(updatedPlays, msg.trickIndex, updatedHands), 1200);
+    } else {
+      const nextSeat = (msg.seatIndex + 1) % seatCount;
+      setCurrentTurnSeat(nextSeat);
+      if (defaultMultiSeats[nextSeat]?.isBot && (!network || network.isHost)) {
+        later(() => runMultiBotTurn(nextSeat, updatedHands, msg.trickIndex, updatedPlays), 900);
       }
     }
   };
@@ -1411,6 +1571,8 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   /** Invitado: aplica una mano repartida por el anfitrión. */
   const applyGuestRound = (msg: { hand: CardType[]; oppHandCount?: number; mano?: PlayerId; roundNum?: number }) => {
     resetRoundState();
+    setDealPhase('idle');
+    setFlyingCards([]);
     setPlayerHand(msg.hand);
     setInitialPlayerHand(msg.hand);
     initialPlayerHandRef.current = msg.hand;
@@ -1682,40 +1844,7 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
         break;
       }
       case 'PLAY_CARD_MULTI': {
-        if (matchOverRef.current) break;
-        if (msg.seatIndex === mySeatIdx) break;
-        if (currentTrickPlaysRef.current.some(p => p.seatIndex === msg.seatIndex)) break;
-
-        soundCardPlay();
-        const play = {
-          seatIndex: msg.seatIndex,
-          team: msg.team,
-          card: msg.card,
-          playerName: defaultMultiSeats[msg.seatIndex]?.name || 'Jugador',
-        };
-        const updatedPlays = [...currentTrickPlaysRef.current, play];
-        setCurrentTrickPlays(updatedPlays);
-        appendRoundPlay(msg.seatIndex, msg.card);
-
-        const updatedHands = multiHandsRef.current.map((h, i) => {
-          if (i !== msg.seatIndex) return [...h];
-          if (h.length === 0) return h;
-          const filtered = h.filter(c => c.id !== msg.card.id);
-          return filtered.length < h.length ? filtered : h.slice(1);
-        });
-        setMultiHands(updatedHands);
-
-        const seatCount = defaultMultiSeats.length;
-        if (updatedPlays.length === seatCount) {
-          setCurrentTurnSeat(-1);
-          later(() => resolveMultiTrick(updatedPlays, msg.trickIndex, updatedHands), 1200);
-        } else {
-          const nextSeat = (msg.seatIndex + 1) % seatCount;
-          setCurrentTurnSeat(nextSeat);
-          if (defaultMultiSeats[nextSeat]?.isBot && (!network || network.isHost)) {
-            later(() => runMultiBotTurn(nextSeat, updatedHands, msg.trickIndex, updatedPlays), 900);
-          }
-        }
+        applyRemoteMultiPlay(msg);
         break;
       }
       case 'CALL_MULTI': {
@@ -1984,6 +2113,15 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
   /** Carta del rival (bot o red). Devuelve false si se ignoró. */
   const applyOpponentCard = (card: CardType, trickIdx: number): boolean => {
     if (trickIdx < 0 || trickIdx > 2 || matchOverRef.current || roundEndedRef.current) return false;
+    // Si llegó una carta de la baza siguiente antes de que dispare el timer de 400ms de la baza actual,
+    // resolver la baza actual al instante para no quedar con currentTrick desfasado.
+    if (trickIdx > currentTrickRef.current) {
+      const prevSlot = tricksRef.current[currentTrickRef.current];
+      if (prevSlot && prevSlot.playerCard !== null && prevSlot.oppCard !== null && prevSlot.winner === null) {
+        resolveTrick(tricksRef.current, currentTrickRef.current);
+      }
+      if (matchOverRef.current || roundEndedRef.current) return false;
+    }
     const base = tricksRef.current;
     if (base[trickIdx].oppCard !== null) return false; // duplicado
 
@@ -2037,10 +2175,24 @@ export default function GameBoard({ config, network, onExit, isDesktop = false, 
 
       // Winner of previous trick leads next (en parda abre el mano)
       const nextLeader: PlayerId = winner === 'tie' ? manoRef.current : winner;
-      setTurn(nextLeader);
+      const nextSlot = tricksRef.current[nextTrickIdx];
 
-      if (nextLeader === 'opponent' && config.mode === 'bot') {
-        later(() => runBotTurn(), 900);
+      // Si en online 1v1 el rival ya tiró su carta de la baza siguiente durante la pausa de 400ms,
+      // NO pisar el turno de vuelta al rival (causaba que al jugador no le dejara tirar cartas).
+      if (nextSlot && nextSlot.oppCard !== null && nextSlot.playerCard === null) {
+        setTurn('player');
+      } else if (nextSlot && nextSlot.playerCard !== null && nextSlot.oppCard === null) {
+        setTurn('opponent');
+        if (config.mode === 'bot') {
+          later(() => runBotTurn(), 900);
+        }
+      } else if (nextSlot && nextSlot.playerCard !== null && nextSlot.oppCard !== null) {
+        later(() => resolveTrick(tricksRef.current, nextTrickIdx), 400);
+      } else {
+        setTurn(nextLeader);
+        if (nextLeader === 'opponent' && config.mode === 'bot') {
+          later(() => runBotTurn(), 900);
+        }
       }
     }
   };
